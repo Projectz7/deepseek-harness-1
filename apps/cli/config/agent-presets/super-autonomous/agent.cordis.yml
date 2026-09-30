@@ -122,11 +122,8 @@
         provider: spawn
         toolName: subagent
         backgroundMode: continuable
-        # CÉREBRO PESADO: o subagent roda no GLM 5.3 enquanto a conversa
-        # segue no nemotron. Chave: ~/.dsh/.credentials.yaml (NVIDIA_API_KEY).
-        agentOptions:
-          provider: nvidia
-          model: z-ai/glm-5.3
+        # Sem agentOptions fixo: o filho herda o modelo da sessão pai (o
+        # preset da sessão decide o cérebro — ver preset.yml em cada preset).
 
     - id: tool-subagent-fork
       name: '@deepseek-ai/dsh-tool-subagent'

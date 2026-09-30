@@ -39,10 +39,18 @@ function stubAgent(session: Session): Agent {
  * `apps/cli`. Ids listed in `userIds` present as locally authored; the rest
  * ship with the deployment.
  */
-function roster(ids: readonly string[], userIds: readonly string[] = []): unknown {
+function roster(
+  ids: readonly string[],
+  userIds: readonly string[] = [],
+  models: Record<string, { provider: string; model: string; reasoningEffort?: string }> = {},
+): unknown {
   const trustOf = (id: string): 'system' | 'user' => (userIds.includes(id) ? 'user' : 'system')
-  const presetOf = (id: string): object =>
-    ({ id, trust: trustOf(id), path: `/presets/${id}/agent.cordis.yml` })
+  const presetOf = (id: string): object => ({
+    id,
+    trust: trustOf(id),
+    path: `/presets/${id}/agent.cordis.yml`,
+    ...models[id] === undefined ? {} : { model: models[id] },
+  })
   return {
     defaultId: ids[0],
     list: () => Promise.resolve(ids.map(presetOf)),
@@ -73,7 +81,7 @@ function roster(ids: readonly string[], userIds: readonly string[] = []): unknow
     },
     recompose: (_ctx: Context, id: string) => {
       if (!ids.includes(id)) return Promise.reject(new UnknownPresetError(id, ids))
-      return Promise.resolve({ id, trust: 'system', path: `/presets/${id}.yml` })
+      return Promise.resolve(presetOf(id))
     },
     // The standing scope key a cold transcript read resolves presenters in.
     standingKeyFor: (id?: string) => {
@@ -104,7 +112,8 @@ const services = new Map<string, Record<string, unknown>>()
 async function harness(
   presets?: readonly string[],
   persistence?: unknown,
-  options: { userIds?: readonly string[]; defaults?: Record<string, unknown> } = {},
+  options: { userIds?: readonly string[]; defaults?: Record<string, unknown>
+    presetModels?: Record<string, { provider: string; model: string; reasoningEffort?: string }> } = {},
 ) {
   const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-apiproxy-preset-')))
   const ctx = new Context()
@@ -112,7 +121,15 @@ async function harness(
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(UserQuestionService)
   ctx.provide('sessionPersistence', (persistence ?? { list: () => Promise.resolve([]) }) as never)
-  if (presets !== undefined) ctx.provide('agentPresets', roster(presets, options.userIds) as never)
+  // sessions.models reads the catalog even when the selection is the answer;
+  // an empty provider list keeps that RPC answering without an adapter.
+  ctx.provide('llm', {
+    listProviders: () => [],
+    listModels: () => Promise.resolve([]),
+  } as never)
+  if (presets !== undefined) {
+    ctx.provide('agentPresets', roster(presets, options.userIds, options.presetModels) as never)
+  }
 
   const factory: AgentFactory = {
     async createAgent(_ownerCtx, options) {
@@ -338,6 +355,76 @@ describe('agentPreset.list', () => {
     // Nothing to write to either, so a surface offering "new preset" knows to
     // stay hidden rather than offering a button whose save always fails.
     expect(response.result.value.authorable).toBe(false)
+  })
+
+  it('carries the model a preset declares on its roster row', async () => {
+    const { api } = await harness(['standard', 'heavy'], undefined, {
+      presetModels: { heavy: { provider: 'nvidia', model: 'z-ai/glm-5.3' } },
+    })
+
+    const response = await api.agentPresets.list(request({}))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) throw new Error('unreachable')
+    expect(response.result.value.presets).toEqual([
+      { id: 'standard', trust: 'system', isDefault: true },
+      {
+        id: 'heavy',
+        trust: 'system',
+        isDefault: false,
+        model: { provider: 'nvidia', model: 'z-ai/glm-5.3' },
+      },
+    ])
+  })
+})
+
+describe('preset model seeds a blank session', () => {
+  const heavyModel = { provider: 'nvidia', model: 'z-ai/glm-5.3' }
+
+  it('seeds a new session with the model its preset declares', async () => {
+    const { api } = await harness(['standard', 'heavy'], undefined, { presetModels: { heavy: heavyModel } })
+    await api.sessions.create(request({ sessionId: SessionId('seed-1'), agentPreset: 'heavy' }))
+
+    const response = await api.sessions.models(request({ sessionId: SessionId('seed-1') }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) throw new Error('unreachable')
+    expect(response.result.value.current).toEqual(heavyModel)
+  })
+
+  it('keeps the deployment default on a preset that declares no model', async () => {
+    const { api } = await harness(['standard', 'heavy'], undefined, { presetModels: { heavy: heavyModel } })
+    await api.sessions.create(request({ sessionId: SessionId('seed-2') }))
+
+    const response = await api.sessions.models(request({ sessionId: SessionId('seed-2') }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) throw new Error('unreachable')
+    expect(response.result.value.current).toEqual({ provider: 'test', model: 'test-model' })
+  })
+
+  it('re-seeds the blank session when it switches to a model-bearing preset', async () => {
+    const { api } = await harness(['standard', 'heavy'], undefined, { presetModels: { heavy: heavyModel } })
+    await api.sessions.create(request({ sessionId: SessionId('seed-3'), agentPreset: 'standard' }))
+
+    await api.agentPresets.select(request({ sessionId: SessionId('seed-3'), agentPreset: 'heavy' }))
+    const response = await api.sessions.models(request({ sessionId: SessionId('seed-3') }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) throw new Error('unreachable')
+    expect(response.result.value.current).toEqual(heavyModel)
+  })
+
+  it('drops the previous seed when the session switches to a model-less preset', async () => {
+    const { api } = await harness(['standard', 'heavy'], undefined, { presetModels: { heavy: heavyModel } })
+    await api.sessions.create(request({ sessionId: SessionId('seed-4'), agentPreset: 'heavy' }))
+
+    await api.agentPresets.select(request({ sessionId: SessionId('seed-4'), agentPreset: 'standard' }))
+    const response = await api.sessions.models(request({ sessionId: SessionId('seed-4') }))
+
+    expect(response.result.ok).toBe(true)
+    if (!response.result.ok) throw new Error('unreachable')
+    expect(response.result.value.current).toEqual({ provider: 'test', model: 'test-model' })
   })
 })
 

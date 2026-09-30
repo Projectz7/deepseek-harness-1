@@ -34,7 +34,7 @@ import {
   InvalidPresetIdError, PresetExistsError, PresetMountError,
   PresetNotWritableError, resolveSessionPreset, UnknownPresetError,
 } from '@deepseek-ai/dsh-agent-presets'
-import type { PresetBearingSession } from '@deepseek-ai/dsh-agent-presets'
+import type { PresetBearingSession, PresetModelSelection } from '@deepseek-ai/dsh-agent-presets'
 import type {} from '@deepseek-ai/dsh-tools'
 import type {
   ApiProxy, ConfigurableProviderView, CredentialView, GoalRef, HistoryEntry, HostFrame,
@@ -1130,6 +1130,29 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
   }
 
   /**
+   * Seed one still-blank session with the model its preset declares.
+   *
+   * The fold the selection getter documents: a create-time per-session
+   * contribution lands as an in-process pick, so the precedence stays
+   * picked → logged → live default and a session that already logged a
+   * request keeps the model its own history ran under. The blank gate is the
+   * same read the getter uses, which makes the seed safe at every call site —
+   * fresh create, cold resume, and a preset switch (itself blank-only).
+   * @param agent - the session's agent; must still have no logged request.
+   * @param model - the preset's declared selection.
+   */
+  function seedPresetModel(agent: Agent, model: PresetModelSelection): void {
+    if (agent.session.requestHeader()?.config !== undefined) return
+    selectionFor(agent).current = {
+      provider: model.provider,
+      model: model.model,
+      ...model.reasoningEffort === undefined
+        ? {}
+        : { reasoningEffort: ReasoningEffortId(model.reasoningEffort) },
+    }
+  }
+
+  /**
    * Reject an attempt to run an existing session under a different preset.
    *
    * A caller that names no preset always adopts the session as it is, so the
@@ -1163,11 +1186,14 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
    * A deployment with no preset roster composes nothing and every session
    * shares the host composition, which is the behavior before presets existed.
    * @param presetId - the requested preset, or `undefined` for the default.
-   * @returns the id to record on the header (absent without a roster) and the setup callback.
+   * @returns the id to record on the header (absent without a roster), the
+   * model seed the preset declared (absent when it declared none), and the
+   * setup callback.
    * @throws when the roster supplies no such preset.
    */
   async function composeAgent(presetId: string | undefined): Promise<{
     agentPreset?: string
+    model?: PresetModelSelection
     setup: (agentCtx: Context) => Promise<void>
   }> {
     const presets = ctx.get('agentPresets')
@@ -1179,12 +1205,13 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         },
       }
     }
-    const resolvedId = (await presets.resolve(presetId)).id
+    const preset = await presets.resolve(presetId)
     return {
-      agentPreset: resolvedId,
+      agentPreset: preset.id,
+      ...preset.model === undefined ? {} : { model: preset.model },
       setup: async (agentCtx: Context) => {
         installSelection(agentCtx)
-        await presets.mount(agentCtx, resolvedId)
+        await presets.mount(agentCtx, preset.id)
       },
     }
   }
@@ -1596,11 +1623,16 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
           // session's history was produced under that composition, and
           // rebuilding it differently would replay tool calls the model can no
           // longer make.
-          return (await ctx.agents.resume({
+          const composition = await composeAgent(storedPreset)
+          const resumed = await ctx.agents.resume({
             resumeSessionId: sessionId,
             agentOptions: agentOptions(),
-            setup: (await composeAgent(storedPreset)).setup,
-          })).agent
+            setup: composition.setup,
+          })
+          // Seeds only while blank: a session that logged requests keeps the
+          // model its own history ran under, per the seed's precedence.
+          if (composition.model !== undefined) seedPresetModel(resumed.agent, composition.model)
+          return resumed.agent
         }
 
         try {
@@ -1609,7 +1641,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
           throw new Error(`failed to ensure project directory "${cwd}": ${String(error)}`, { cause: error })
         }
         const composition = await composeAgent(presetId)
-        return (await ctx.agents.create({
+        const created = await ctx.agents.create({
           sessionId,
           agentOptions: agentOptions(),
           meta: {
@@ -1617,7 +1649,11 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             ...composition.agentPreset === undefined ? {} : { agentPreset: composition.agentPreset },
           },
           setup: composition.setup,
-        })).agent
+        })
+        // The preset's declared model seeds the still-blank session; a
+        // model-less preset keeps the deployment default the create used.
+        if (composition.model !== undefined) seedPresetModel(created.agent, composition.model)
+        return created.agent
       })().catch((error: unknown) => {
         // Another Host entry path may have published the same identity while
         // this operation crossed an asynchronous persistence/filesystem step.
@@ -2976,6 +3012,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             ...preset.name === undefined ? {} : { name: preset.name },
             ...preset.description === undefined ? {} : { description: preset.description },
             ...preset.broken === undefined ? {} : { broken: preset.broken },
+            ...preset.model === undefined ? {} : { model: preset.model },
           })),
           authorable: presets.authorable,
           hasDocument: canOpenPaths(),
@@ -3013,6 +3050,15 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             // Recorded only after the swap committed: the log states what the
             // agent runs, and a rejected mount leaves the previous composition.
             agent.session.append('agent-preset/selected', { agentPreset: preset.id })
+            // The blank session's model follows its new composition: the
+            // declared seed when it has one, else the live deployment default
+            // (dropping the previous preset's seed). The session's own logged
+            // requests would keep precedence — but a switch requires blank.
+            if (preset.model !== undefined) {
+              seedPresetModel(agent, preset.model)
+            } else {
+              selectionFor(agent).current = defaults.defaultModelSelection()
+            }
             return ok(request, { agentPreset: preset.id })
           } catch (error: unknown) {
             const refused = presetFailure(request, error)

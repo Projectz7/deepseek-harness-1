@@ -17,6 +17,11 @@ export const agentPresetEntrySchema = z.object({
   name: z.string().optional(),
   description: z.string().optional(),
   broken: z.string().min(1).optional(),
+  model: z.object({
+    provider: z.string().min(1),
+    model: z.string().min(1),
+    reasoningEffort: z.string().optional(),
+  }).optional(),
 }) satisfies z.ZodType<Wire<AgentPresetEntry>>
 
 /** agentPreset.list request payload. */

@@ -1,5 +1,6 @@
 /**
- * A preset's display metadata: the name and description a picker shows.
+ * A preset's display metadata: the name and description a picker shows, plus
+ * the optional model seed its still-blank sessions start from.
  *
  * It lives in its own file because the composition is a top-level list of
  * plugin rows — YAML cannot carry sibling keys beside it, and faking a
@@ -7,24 +8,27 @@
  * also keeps the composition exactly what its name says: a Cordis file the
  * loader owns and the cordis preset can author.
  *
- * The file carries display text ONLY. `id` is the directory name and `trust`
+ * The file carries no identity. `id` is the directory name and `trust`
  * comes from the root a preset was discovered under, so neither is writable
  * here — otherwise a locally authored preset could claim to be a shipped one.
  *
  * Every read failure degrades to no metadata. A preset whose display text is
  * missing, malformed, or unreadable still mounts: presentation is not a
  * capability, and a broken name must never become an agent that cannot start.
+ * The model seed degrades the same way — a malformed one reads as absent, so
+ * the session falls back to the deployment default rather than failing.
  * @module @deepseek-ai/dsh-agent-presets/metadata
  */
 
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import yaml from 'js-yaml'
+import type { PresetModelSelection } from './preset.ts'
 
 /** The optional display-metadata file beside a preset's composition. */
 export const METADATA_FILE = 'preset.yml'
 
-/** Display text a preset may publish about itself. */
+/** Display text and model seed a preset may publish about itself. */
 export interface PresetMetadata {
   /** Human-facing name; falls back to the preset id when absent. */
   readonly name?: string
@@ -36,6 +40,12 @@ export interface PresetMetadata {
    * can read in capability order while authored ones stay alphabetical.
    */
   readonly order?: number
+  /**
+   * Model selection a still-blank session on this preset starts from.
+   * Absent when the preset declares none — such sessions keep the
+   * deployment's live default.
+   */
+  readonly model?: PresetModelSelection
 }
 
 /** A non-empty trimmed string, or undefined for anything else. */
@@ -43,6 +53,29 @@ function text(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined
   const trimmed = value.trim()
   return trimmed === '' ? undefined : trimmed
+}
+
+/**
+ * Read the optional model selection, or undefined for anything else.
+ *
+ * Same degradation rule as the display text: a model block missing either
+ * required half, or of any other shape than a map, reads as absent so the
+ * preset still mounts and its sessions fall back to the deployment default.
+ * @param value - the parsed `model` field.
+ * @returns the declared selection, or undefined.
+ */
+function modelSelection(value: unknown): PresetModelSelection | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return undefined
+  const record = value as Record<string, unknown>
+  const provider = text(record.provider)
+  const model = text(record.model)
+  if (provider === undefined || model === undefined) return undefined
+  const reasoningEffort = text(record.reasoningEffort)
+  return {
+    provider,
+    model,
+    ...reasoningEffort === undefined ? {} : { reasoningEffort },
+  }
 }
 
 /**
@@ -77,10 +110,12 @@ export async function readPresetMetadata(directory: string): Promise<PresetMetad
   const order = typeof record.order === 'number' && Number.isFinite(record.order)
     ? record.order
     : undefined
+  const model = modelSelection(record.model)
   return {
     ...name === undefined ? {} : { name },
     ...description === undefined ? {} : { description },
     ...order === undefined ? {} : { order },
+    ...model === undefined ? {} : { model },
   }
 }
 
@@ -95,11 +130,18 @@ export async function readPresetMetadata(directory: string): Promise<PresetMetad
 export function renderPresetMetadata(metadata: PresetMetadata): string | undefined {
   const name = text(metadata.name)
   const description = text(metadata.description)
-  const { order } = metadata
-  if (name === undefined && description === undefined && order === undefined) return undefined
+  const { order, model } = metadata
+  if (name === undefined && description === undefined && order === undefined && model === undefined) {
+    return undefined
+  }
   return yaml.dump({
     ...name === undefined ? {} : { name },
     ...description === undefined ? {} : { description },
     ...order === undefined ? {} : { order },
+    ...model === undefined ? {} : { model: {
+      provider: model.provider,
+      model: model.model,
+      ...model.reasoningEffort === undefined ? {} : { reasoningEffort: model.reasoningEffort },
+    } },
   }, { lineWidth: -1 })
 }

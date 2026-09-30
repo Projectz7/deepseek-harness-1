@@ -40,6 +40,15 @@ export interface AgentPresetEntry {
    * only defer this reason to a failed session start.
    */
   readonly broken?: string
+  /**
+   * Model selection a still-blank session on this preset starts from, when
+   * the preset declares one. Absent presets keep the deployment's live
+   * default; a session's own logged requests and in-process picks always
+   * keep precedence over the seed. Structurally the preset package's
+   * `PresetModelSelection`; declared inline so this contract file adds no
+   * module to the client program that resolves it.
+   */
+  readonly model?: { provider: string; model: string; reasoningEffort?: string }
 }
 
 /** agent-preset-domain unary methods (the map key agentPreset.* of RpcMethodMap). */

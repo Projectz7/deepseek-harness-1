@@ -76,6 +76,11 @@ export interface RosterPreset {
   description?: string
   /** Why the preset cannot compose a session, absent when it can. */
   broken?: string
+  /**
+   * Model selection a still-blank session on this preset starts from, when
+   * the preset declares one; absent presets keep the deployment default.
+   */
+  model?: { provider: string; model: string; reasoningEffort?: string }
 }
 
 /** The roster the host answered with. */

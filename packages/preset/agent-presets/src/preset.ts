@@ -8,6 +8,21 @@
 export type PresetTrust = 'system' | 'user'
 
 /**
+ * Model selection a preset may declare as the seed for its still-blank
+ * sessions. Same vocabulary as the agent-default-model settings section: a
+ * registered provider route, a provider-owned model id, and an optional
+ * adapter-owned reasoning effort.
+ */
+export interface PresetModelSelection {
+  /** Registered provider route. */
+  readonly provider: string
+  /** Provider-owned model id. */
+  readonly model: string
+  /** Adapter-owned reasoning effort, or provider/default behavior when absent. */
+  readonly reasoningEffort?: string
+}
+
+/**
  * Ids a preset directory may use.
  *
  * The id becomes a path segment, so this is a containment boundary rather than
@@ -31,6 +46,13 @@ export interface AgentPreset {
   readonly description?: string
   /** Declared position within its group; absent sorts after those that declare one. */
   readonly order?: number
+  /**
+   * Model selection the preset declares for its sessions, when it declares
+   * one. Seeds a still-blank session (new, resumed with no logged request,
+   * or freshly switched to this preset); the session's own logged requests
+   * and in-process picks keep precedence over it.
+   */
+  readonly model?: PresetModelSelection
   /**
    * Why this preset cannot compose a session, absent when it can. A broken
    * preset stays on the roster — hiding it would leave its directory blocking

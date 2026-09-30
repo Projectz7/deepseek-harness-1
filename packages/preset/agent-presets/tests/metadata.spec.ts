@@ -85,6 +85,36 @@ describe('reading display metadata', () => {
     // shipped one; identity comes from the directory and the root it sits in.
     expect(await readPresetMetadata(dir)).toEqual({ name: 'mine' })
   })
+
+  it('reads a declared model selection', async () => {
+    const dir = await presetDir('name: Heavy\nmodel:\n  provider: nvidia\n  model: z-ai/glm-5.3\n')
+
+    expect(await readPresetMetadata(dir)).toEqual({
+      name: 'Heavy',
+      model: { provider: 'nvidia', model: 'z-ai/glm-5.3' },
+    })
+  })
+
+  it('reads a declared reasoning effort with the model', async () => {
+    const dir = await presetDir('model:\n  provider: nvidia\n  model: m\n  reasoningEffort: high\n')
+
+    expect(await readPresetMetadata(dir)).toEqual({
+      model: { provider: 'nvidia', model: 'm', reasoningEffort: 'high' },
+    })
+  })
+
+  it('ignores a model missing either required half', async () => {
+    // Same degradation as display text: a malformed seed reads as absent, so
+    // the preset still mounts and its sessions fall back to the default.
+    expect(await readPresetMetadata(await presetDir('model:\n  provider: nvidia\n'))).toEqual({})
+    expect(await readPresetMetadata(await presetDir('model:\n  model: m\n'))).toEqual({})
+  })
+
+  it('ignores a model that is not a map of strings', async () => {
+    expect(await readPresetMetadata(await presetDir('model: glm\n'))).toEqual({})
+    expect(await readPresetMetadata(await presetDir('model:\n  - a\n'))).toEqual({})
+    expect(await readPresetMetadata(await presetDir('model:\n  provider: 42\n  model: m\n'))).toEqual({})
+  })
 })
 
 describe('rendering display metadata', () => {
@@ -97,6 +127,24 @@ describe('rendering display metadata', () => {
 
   it('stores a declared order', () => {
     expect(renderPresetMetadata({ name: '标准模式', order: 1 })).toBe('name: 标准模式\norder: 1\n')
+  })
+
+  it('stores a declared model selection', () => {
+    expect(renderPresetMetadata({ model: { provider: 'nvidia', model: 'z-ai/glm-5.3' } }))
+      .toBe('model:\n  provider: nvidia\n  model: z-ai/glm-5.3\n')
+  })
+
+  it('round-trips a declared model through a read', async () => {
+    const rendered = renderPresetMetadata({
+      name: 'Heavy',
+      model: { provider: 'nvidia', model: 'z-ai/glm-5.3', reasoningEffort: 'high' },
+    })
+    const dir = await presetDir(rendered)
+
+    expect(await readPresetMetadata(dir)).toEqual({
+      name: 'Heavy',
+      model: { provider: 'nvidia', model: 'z-ai/glm-5.3', reasoningEffort: 'high' },
+    })
   })
 
   it('omits an absent field rather than writing it blank', () => {

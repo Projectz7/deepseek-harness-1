@@ -52,11 +52,14 @@ export function PresetMenu({
       onClose={() => { onOpenChange(false) }}
       items={options.map((option) => {
         const name = presetDisplayText(option, t).name
+        // The declared model rides the row so a pick knows which brain the
+        // preset seeds; the model id is data, not copy, so it renders raw.
+        const model = option.model === undefined ? '' : ` · ${option.model.model}`
         return {
           id: option.id,
           // All preset surfaces resolve copy the same way; the id is addressing,
           // not a label, except where no display name exists.
-          label: option.trust === 'user' ? `${name} · ${t('userTrust')}` : name,
+          label: option.trust === 'user' ? `${name}${model} · ${t('userTrust')}` : `${name}${model}`,
         }
       })}
       selectedId={selectedId}

@@ -35,11 +35,16 @@ export interface PresetRow {
   isDefault: boolean
   /**
    * Why the preset cannot compose a session, absent when it can. A broken
-   * row renders marked and unselectable — its directory still occupies the
+   * row renders marked and unselectable - its directory still occupies the
    * id, so deleting it (or fixing the files) is the way out, and this page
    * is where both of those live.
    */
   broken?: string
+  /**
+   * Model selection a still-blank session on this preset starts from, when
+   * the preset declares one; shown beside the id on the card.
+   */
+  model?: { provider: string; model: string; reasoningEffort?: string }
 }
 
 /** The copy dialog: a new id and optional display name over a fixed source. */

@@ -284,7 +284,11 @@ export function AgentPresetSection(props: AgentPresetSectionProps): ReactNode {
                       {row.broken === undefined
                         ? null
                         : <span className={css.cardBrokenReason} role="alert">{row.broken}</span>}
-                      <code className={css.cardId}>{row.id}</code>
+                      {/* The declared model seed rides beside the id so the
+                        card names the brain the preset starts sessions on. */}
+                      <code className={css.cardId}>
+                        {row.id}{row.model === undefined ? '' : ` · ${row.model.model}`}
+                      </code>
                     </button>
                     <div className={css.cardFoot}>
                       {/* Shipped presets are the compositions a copy starts

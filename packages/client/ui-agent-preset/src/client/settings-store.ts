@@ -58,8 +58,15 @@ export interface AgentPresetOption {
   trust: 'system' | 'user'
   /** Display name the preset published, absent when it published none. */
   name?: string
-  /** One sentence on what the preset is for. */
+  /** One sentence on what this preset is for. */
   description?: string
+  /**
+   * Model selection a still-blank session on this preset starts from, when
+   * the preset declares one; absent presets keep the deployment default.
+   * Display-only here: picking an option never carries the selection — the
+   * host seeds the session from the preset it composes.
+   */
+  model?: { provider: string; model: string; reasoningEffort?: string }
 }
 
 /** One roster entry exactly as the host reports it. */
@@ -157,13 +164,17 @@ export async function beginRosterRead<S extends { status: string; error: string 
  * @returns one option per selectable preset, in roster order.
  */
 export function presetOptions(
-  presets: readonly { id: string; trust: 'system' | 'user'; name?: string; description?: string; broken?: string }[],
+  presets: readonly {
+    id: string; trust: 'system' | 'user'; name?: string; description?: string; broken?: string
+    model?: { provider: string; model: string; reasoningEffort?: string }
+  }[],
 ): AgentPresetOption[] {
   return presets.filter(preset => preset.broken === undefined).map(preset => ({
     id: preset.id,
     trust: preset.trust,
     ...preset.name === undefined ? {} : { name: preset.name },
     ...preset.description === undefined ? {} : { description: preset.description },
+    ...preset.model === undefined ? {} : { model: preset.model },
   }))
 }
 

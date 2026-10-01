@@ -124,6 +124,25 @@ describe('the agent-preset settings controller', () => {
     ])
   })
 
+  it('carries the model a preset declares into the picker rows', async () => {
+    const controller = derivedController(fakeApi([
+      { id: 'standard', trust: 'system', isDefault: true },
+      {
+        id: 'heavy', trust: 'user', isDefault: false,
+        model: { provider: 'nvidia', model: 'z-ai/glm-5.3' },
+      },
+    ] as never))
+
+    await controller.load()
+
+    // The declared seed reaches the menu rows so a pick names the brain the
+    // preset starts blank sessions on; picking never carries the selection.
+    expect(controller.store.getSnapshot().options).toEqual([
+      { id: 'standard', trust: 'system' },
+      { id: 'heavy', trust: 'user', model: { provider: 'nvidia', model: 'z-ai/glm-5.3' } },
+    ])
+  })
+
   it('reports an empty roster as unavailable, not as an error', async () => {
     const controller = derivedController(fakeApi([]))
 

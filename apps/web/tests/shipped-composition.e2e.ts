@@ -35,7 +35,6 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  */
 const EXPECTED_TOOLS = [
   'ask_user_question',
-  'bash',
   'create_goal',
   'edit',
   'exit_plan_mode',
@@ -58,6 +57,16 @@ const EXPECTED_TOOLS = [
   'workflow',
   'write',
 ]
+
+// Platform-folded members of the same preset roster: the shell tool is bash
+// off Windows and pwsh on it, and the machine-power pair (screen_capture,
+// machine_input) rides the user32/System.Drawing bridge that exists only on
+// Windows — on every other host both rows fold away entirely.
+const PLATFORM_TOOLS = process.platform === 'win32'
+  ? ['machine_input', 'pwsh', 'screen_capture']
+  : ['bash']
+EXPECTED_TOOLS.push(...PLATFORM_TOOLS)
+EXPECTED_TOOLS.sort()
 
 /**
  * `glob` and `grep` come from `dsh-tool-fs-search`, which spawns the PACKAGED

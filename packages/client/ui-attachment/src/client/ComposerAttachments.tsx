@@ -36,6 +36,12 @@ export function ComposerAttachments({
       }
     }
     const onPaste = (event: globalThis.ClipboardEvent): void => {
+      // The composer's own paste handler (the React root's delegated
+      // listener, deeper in the bubble path) claims every paste it sees by
+      // calling preventDefault — including the file branch it refuses — so a
+      // bubbling clipboard event that arrives here already handled is not
+      // re-intaken: without this guard one paste produces two attachments.
+      if (event.defaultPrevented) return
       const items = event.clipboardData?.items
       if (items === undefined || items === null) return
       const files: File[] = []

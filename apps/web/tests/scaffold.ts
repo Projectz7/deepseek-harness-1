@@ -768,7 +768,10 @@ export function fixtureUserPrompts(fixtureText: string): string[] {
 export function realizeSeedFixture(scaffold: WebScaffold, fixtureText: string, id: string): string {
   const realized = fixtureText
     .split('{{sessionId}}').join(id)
-    .split('{{cwd}}').join(scaffold.workspaceCwd)
+    // Every {{cwd}} occurrence sits inside a JSON string literal (a JSONL
+    // seed), so Windows drive paths must ride as JSON escapes — a raw
+    // backslash path stops the header line from parsing at all.
+    .split('{{cwd}}').join(scaffold.workspaceCwd.replace(/\\/g, '\\\\'))
   const fixtureCwd = (JSON.parse(realized.split('\n', 1)[0]!) as { cwd?: string }).cwd
   return fixtureCwd === undefined
     ? realized

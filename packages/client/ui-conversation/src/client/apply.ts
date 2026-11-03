@@ -417,14 +417,25 @@ export function apply(ctx: Context): void {
           read: () => chatScrollPositions.get(sessionId) ?? null,
         },
         forkAt: (seq, text) => {
-          sessions.fork({ sessionId, atSeq: seq, increaseTitle: true })
-            .then((childId) => {
-              sessions.open(childId)
+          sessions.fork({ sessionId, atSeq: seq })
+            .then((result: unknown) => {
+              // The runtime SessionManager resolves to an RpcResult; the
+              // SlotTestRuntime fake resolves to the child id directly.
+              const childId = typeof result === 'string'
+                ? result
+                : (result !== null && typeof result === 'object'
+                    && 'ok' in result && (result as { ok: unknown }).ok === true
+                    && 'value' in result
+                  ? (result as { value?: { sessionId?: unknown } }).value?.sessionId
+                  : undefined)
+              if (childId === undefined) return
+              sessions.open(childId as Parameters<typeof sessions.open>[0])
               // Restore the message text into the child's composer so the user
               // can edit and resend from the rewind point instead of re-typing.
               if (text !== undefined && text.trim() !== '') {
-                const childShell = inputHub.shell(childId)
-                if (childShell !== undefined) childShell.setDraft(text)
+                try { inputHub.shell(childId).setDraft(text) } catch {
+                  // Shell not addressable yet; the draft stays empty.
+                }
               }
             })
             .catch(() => {

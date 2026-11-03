@@ -429,11 +429,12 @@ export function apply(ctx: Context): void {
                   ? (result as { value?: { sessionId?: unknown } }).value?.sessionId
                   : undefined)
               if (childId === undefined) return
-              sessions.open(childId as Parameters<typeof sessions.open>[0])
+              const childSessionId = childId as Parameters<typeof sessions.open>[0]
+              sessions.open(childSessionId)
               // Restore the message text into the child's composer so the user
               // can edit and resend from the rewind point instead of re-typing.
               if (text !== undefined && text.trim() !== '') {
-                try { inputHub.shell(childId).setDraft(text) } catch {
+                try { inputHub.shell(childSessionId).setDraft(text) } catch {
                   // Shell not addressable yet; the draft stays empty.
                 }
               }

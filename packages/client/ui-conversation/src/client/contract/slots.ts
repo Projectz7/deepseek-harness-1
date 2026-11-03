@@ -420,7 +420,10 @@ export interface ChatNodeOwnerProps {
   cwd?: string | undefined
   openFile: (path: string) => void
   inspectCall: (callId: CallId) => void
-  forkAt: (seq: number) => void
+  /** Fork through the completed turn ending at the eligible message `seq`,
+   * then open the child; an optional `text` seeds the child's composer draft
+   * so the user can edit and resend. */
+  forkAt: (seq: number, text?: string) => void
   /** Render a historical image group through the attachment slot. */
   renderMessageImages: RenderMessageImages
   fileMentions: (owner: TurnTailOwnerProps) => MarkdownFileMentions | undefined

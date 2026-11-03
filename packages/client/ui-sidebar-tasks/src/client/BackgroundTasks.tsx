@@ -57,24 +57,22 @@ export function BackgroundTasks({
     jobsBySession?: unknown
     sessionId?: unknown
     current?: unknown
-    byId?: unknown
   }
   // The slot-runtime feed is a record keyed by session; unit tests pass a
   // Map. Normalize so either shape resolves to the per-session job list.
   const jobsBySession = snapshot.jobsBySession
   const sessionId = (snapshot.sessionId ?? snapshot.current) as string | undefined
-  const jobListFor = (id: string | undefined): readonly unknown[] => {
+  const jobListFor = (id: string | undefined): readonly JobView[] => {
     if (id === undefined) return []
-    if (jobsBySession instanceof Map) return (jobsBySession.get(id) as readonly unknown[] | undefined) ?? []
-    const record = jobsBySession as Record<string, readonly unknown[] | undefined> | undefined
+    if (jobsBySession instanceof Map) return (jobsBySession.get(id) as readonly JobView[] | undefined) ?? []
+    const record = jobsBySession as Record<string, readonly JobView[] | undefined> | undefined
     return (record !== undefined ? record[id] : undefined) ?? []
   }
   const jobs = useMemo(() => {
     if (sessionId === undefined) return []
     const list = jobListFor(sessionId)
     return list.length === 0 ? [] : [...list].sort(
-      (a, b) => ((a as { status?: string }).status === 'running' ? -1 : 1)
-        - (((b as { status?: string }).status === 'running' ? -1 : 1)),
+      (a, b) => (a.status === 'running' ? -1 : 1) - (b.status === 'running' ? -1 : 1),
     )
   }, [jobListFor, sessionId])
 

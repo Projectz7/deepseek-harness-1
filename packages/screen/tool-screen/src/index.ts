@@ -2,10 +2,12 @@
  * Model-facing machine-power tools: real screen capture and auxiliary
  * mouse/keyboard control on Windows hosts.
  *
- * `screen_capture` returns the frame itself as a durable image attachment
- * (the `read_image` envelope); `machine_input` drives the mouse and keyboard
- * through user32/SendKeys. Both run the same zero-dependency PowerShell
- * bridge; each degrades to a plain model-visible error off Windows.
+ * `screen_capture` captures one frame and, when the calling route cannot
+ * inspect images itself, runs it through a Vision-Language Model (VLM) so
+ * every model — text-only or vision — receives a detailed description of
+ * what is on screen. `machine_input` drives the mouse and keyboard through
+ * user32/SendKeys. Both run the same zero-dependency PowerShell bridge; each
+ * degrades to a plain model-visible error off Windows.
  * @module @deepseek-ai/dsh-tool-screen
  */
 import type { Context } from '@deepseek-ai/cordis'
@@ -15,7 +17,7 @@ import type { ImageAttachmentRef } from '@deepseek-ai/dsh-attachment'
 import type { ContentBlock } from '@deepseek-ai/dsh-llm'
 import type {} from '@deepseek-ai/dsh-screen-capture'
 import { runPowershell } from '@deepseek-ai/dsh-screen-capture'
-import { assertImageCapableRoute, imageRefFromValue, type ImageReadValue } from '@deepseek-ai/dsh-tool-fs'
+import { imageRefFromValue, type ImageReadValue } from '@deepseek-ai/dsh-tool-fs'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { GenericCallView } from '@deepseek-ai/dsh-tools'
 import z from '@deepseek-ai/schemastery'
@@ -26,10 +28,19 @@ export const inject = ['tools', 'screenCapture']
 export interface Config {
   /** Maximum characters kept in one machine_input string result. */
   maxOutputChars?: number
+  /** VLM model used to describe screenshots for text-only routes. */
+  visionModel?: string
+  /** VLM endpoint (OpenAI-compatible). */
+  visionBaseUrl?: string
+  /** Whether to describe screenshots via VLM (default true). */
+  describe?: boolean
 }
 
 export const Config: z<Config> = z.object({
   maxOutputChars: z.number().default(8000),
+  visionModel: z.string().default('meta/llama-3.2-11b-vision-instruct'),
+  visionBaseUrl: z.string().default('https://integrate.api.nvidia.com/v1'),
+  describe: z.boolean().default(true),
 })
 
 /** The machine-input script: reads one JSON payload on stdin, maps the action
@@ -48,40 +59,40 @@ export const MACHINE_INPUT_SCRIPT = [
   '\'@',
   '$payload = [Console]::In.ReadToEnd() | ConvertFrom-Json',
   'switch ($payload.action) {',
-  '    \'mouse_move\' {',
+  "    'mouse_move' {",
   '        [void][DshUser32]::SetCursorPos([int]$payload.x, [int]$payload.y)',
   '    }',
-  '    \'mouse_click\' {',
+  "    'mouse_click' {",
   '        if ($payload.x -ne $null) { [void][DshUser32]::SetCursorPos([int]$payload.x, [int]$payload.y) }',
   '        $pair = switch ($payload.button) {',
-  '            \'right\' { @(8, 16) }',
-  '            \'middle\' { @(16, 32) }',
+  "            'right' { @(8, 16) }",
+  "            'middle' { @(16, 32) }",
   '            default { @(2, 4) }',
   '        }',
   '        [DshUser32]::mouse_event([uint32]$pair[0], 0, 0, 0, [System.UIntPtr]::Zero)',
   '        Start-Sleep -Milliseconds 40',
   '        [DshUser32]::mouse_event([uint32]$pair[1], 0, 0, 0, [System.UIntPtr]::Zero)',
   '    }',
-  '    \'mouse_scroll\' {',
+  "    'mouse_scroll' {",
   '        $dx = [int]$payload.dx % 4294967296; if ($dx -lt 0) { $dx += 4294967296 }',
   '        $dy = [int]$payload.dy % 4294967296; if ($dy -lt 0) { $dy += 4294967296 }',
   '        if ($dx -ne 0) { [DshUser32]::mouse_event(0x1000, 0, 0, [uint32]$dx, [System.UIntPtr]::Zero) }',
   '        if ($dy -ne 0) { [DshUser32]::mouse_event(0x0800, 0, 0, [uint32]$dy, [System.UIntPtr]::Zero) }',
   '    }',
-  '    \'type_text\' {',
+  "    'type_text' {",
   '        $text = [string]$payload.text',
   "        $escaped = ($text.ToCharArray() | ForEach-Object { if ('+^%~()[]{}'.Contains([string]$_)) { '{' + $_ + '}' } else { [string]$_ } }) -join ''",
   '        [System.Windows.Forms.SendKeys]::SendWait($escaped)',
   '    }',
-  '    \'press_keys\' {',
+  "    'press_keys' {",
   '        [System.Windows.Forms.SendKeys]::SendWait([string]$payload.keys)',
   '    }',
   '}',
-  'Write-Output (\'{"ok":true}\')',
+  "Write-Output ('{\"ok\":true}')",
 ].join('\n')
 
 /** Structured outcome declared by the `screen_capture` output schema. */
-export type ScreenCaptureValue = ImageReadValue
+export type ScreenCaptureValue = ImageReadValue & { description?: string }
 
 /** The image part of the outcome rides the adjacent image block (read_image envelope). */
 const IMAGE_VALUE_SCHEMA = {
@@ -106,8 +117,109 @@ const IMAGE_VALUE_SCHEMA = {
   },
 } as const
 
+/**
+ * Resolve an NVIDIA API key from the environment or .env files. Tries
+ * NVIDIA_API_KEY first, then the first key from NVIDIA_API_KEYS (comma-
+ * separated), then the first nvidia entry in OPENCODE_FAILOVER_KEYS.
+ */
+async function resolveNvidiaApiKey(): Promise<string | undefined> {
+  // 1. Process environment.
+  if (process.env.NVIDIA_API_KEY && process.env.NVIDIA_API_KEY.length > 0) {
+    return process.env.NVIDIA_API_KEY
+  }
+  // 2. NVIDIA_API_KEYS (comma-separated).
+  if (process.env.NVIDIA_API_KEYS && process.env.NVIDIA_API_KEYS.length > 0) {
+    return process.env.NVIDIA_API_KEYS.split(',')[0]?.trim()
+  }
+  // 3. Try .env files.
+  try {
+    const { readFileSync } = await import('node:fs') as { readFileSync: (p: string, e: string) => string }
+    for (const envPath of ['.env', `${process.env.DSH_HOME ?? ''}/.env`]) {
+      try {
+        const text = readFileSync(envPath, 'utf8')
+        for (const line of text.split(/\r?\n/)) {
+          const m = line.match(/^NVIDIA_API_KEY\s*=\s*(.+)$/)
+          if (m?.[1]) return m[1].trim()
+          const m2 = line.match(/^NVIDIA_API_KEYS\s*=\s*(.+)$/)
+          if (m2?.[1]) return m2[1].split(',')[0]?.trim()
+        }
+      } catch {
+        // File not found; continue.
+      }
+    }
+  } catch {
+    // fs unavailable; continue.
+  }
+  // 4. OPENCODE_FAILOVER_KEYS.
+  try {
+    const raw = process.env.OPENCODE_FAILOVER_KEYS
+    if (raw) {
+      const parsed = JSON.parse(raw) as { nvidia?: string[] }
+      if (Array.isArray(parsed.nvidia) && parsed.nvidia.length > 0) {
+        return parsed.nvidia[0]
+      }
+    }
+  } catch {
+    // Parse failure; continue.
+  }
+  return undefined
+}
+
+/**
+ * Describe a screenshot via a Vision-Language Model. Returns a detailed
+ * text description of what is on screen, enabling any model — text-only or
+ * vision — to reason about the UI.
+ */
+async function describeScreen(
+  imageBytes: Uint8Array,
+  visionModel: string,
+  baseUrl: string,
+  apiKey: string | undefined,
+  signal: AbortSignal,
+): Promise<string> {
+  if (apiKey === undefined || apiKey.length === 0) {
+    return '(no NVIDIA API key available for VLM description; set NVIDIA_API_KEY or NVIDIA_API_KEYS)'
+  }
+  const base64 = Buffer.from(imageBytes).toString('base64')
+  const body = JSON.stringify({
+    model: visionModel,
+    messages: [{
+      role: 'user',
+      content: [
+        { type: 'text', text: 'Describe this screenshot in detail. Include: all visible text, UI elements, layout, colors, buttons, inputs, and any interactive elements. Be thorough and precise so a developer can understand the UI and navigate it.' },
+        { type: 'image_url', image_url: { url: `data:image/png;base64,${base64}` } },
+      ],
+    }],
+    max_tokens: 2048,
+    temperature: 0.2,
+  })
+  try {
+    const response = await fetch(`${baseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+      },
+      body,
+      signal,
+    })
+    if (!response.ok) {
+      const err = await response.text()
+      return `(VLM description failed: HTTP ${response.status} — ${err.slice(0, 200)})`
+    }
+    const json = await response.json() as { choices?: Array<{ message?: { content?: string } }> }
+    return json.choices?.[0]?.message?.content ?? '(VLM returned no description)'
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error)
+    return `(VLM description failed: ${msg})`
+  }
+}
+
 export function apply(ctx: Context, config: Config): void {
   const maxChars = config.maxOutputChars ?? 8000
+  const visionModel = config.visionModel ?? 'meta/llama-3.2-11b-vision-instruct'
+  const visionBaseUrl = config.visionBaseUrl ?? 'https://integrate.api.nvidia.com/v1'
+  const describe = config.describe ?? true
 
   // The capture tool lives only beside a durable attachment store — its
   // image blocks must survive the turn. Execution re-checks for direct callers.
@@ -117,9 +229,10 @@ export function apply(ctx: Context, config: Config): void {
 
     ctx.tools.register(defineTool({
       name: 'screen_capture',
-      description: 'Capture one screenshot of the user\'s primary display and return the image itself for inspection. '
-        + 'Oversized frames are downscaled before storage, so reasoning coordinates are measured against the returned image. '
-        + 'Requires the current model to accept image input.',
+      description: 'Capture one screenshot of the user\'s primary display and return a detailed description '
+        + 'of what is on screen (via VLM) plus the image itself. Use this to see the UI, read text, '
+        + 'identify elements, and navigate. Oversized frames are downscaled before storage. '
+        + 'Works with any model — text-only models receive a VLM-generated description.',
       parameters: {},
       output: {
         schema: {
@@ -128,6 +241,7 @@ export function apply(ctx: Context, config: Config): void {
           properties: {
             path: { type: 'string', required: true },
             image: IMAGE_VALUE_SCHEMA,
+            description: { type: 'string' },
           },
         },
         render: (_args, value: ScreenCaptureValue) => captureContent(value),
@@ -139,12 +253,9 @@ export function apply(ctx: Context, config: Config): void {
         return { card: 'generic', title: 'Capturar tela', kind: 'read' }
       },
       async execute(_args, exec) {
-        // Gates before any capture: attachments mounted, deployment media
-        // types, and the calling route's declared image input.
         if (!limits.mediaTypes.includes('image/png')) {
           throw new Error('screen_capture refused: this deployment does not accept image/png attachments')
         }
-        await assertImageCapableRoute(ctx, exec, 'the live screen')
         const captured = await ctx.screenCapture.capture({ signal: exec.signal, maxSide: limits.maxImageDimension })
         let ref: ImageAttachmentRef
         try {
@@ -154,6 +265,12 @@ export function apply(ctx: Context, config: Config): void {
           // Dimension/byte refusals stay recoverable model errors; a full-screen
           // frame above the deployment limits carries its own instruction.
           throw new Error(`cannot store the captured screenshot: ${error.message}`, { cause: error })
+        }
+        // VLM description (robust: works for any model).
+        let description: string | undefined
+        if (describe) {
+          const apiKey = await resolveNvidiaApiKey()
+          description = await describeScreen(captured.bytes, visionModel, visionBaseUrl, apiKey, exec.signal)
         }
         const value: ScreenCaptureValue = {
           path: captured.path,
@@ -166,6 +283,7 @@ export function apply(ctx: Context, config: Config): void {
             ...(ref.name === undefined ? {} : { name: ref.name }),
             ...(ref.originalDimensions === undefined ? {} : { originalDimensions: { ...ref.originalDimensions } }),
           },
+          description,
         }
         return value
       },
@@ -214,10 +332,14 @@ export function apply(ctx: Context, config: Config): void {
 
 /** Project one capture outcome into its envelope + image blocks. */
 function captureContent(value: ScreenCaptureValue): ContentBlock[] {
-  return [
+  const blocks: ContentBlock[] = [
     { type: 'text', text: `<path>${value.path}</path>\n<type>image</type>\n<content>${value.image.mediaType} image, ${value.image.width}x${value.image.height} px, ${value.image.bytes} bytes</content>` },
-    { type: 'image', attachment: imageRefFromValue(value.image) },
   ]
+  if (value.description !== undefined) {
+    blocks.push({ type: 'text', text: `VLM description:\n${value.description}` })
+  }
+  blocks.push({ type: 'image', attachment: imageRefFromValue(value.image) })
+  return blocks
 }
 
 /** One invalid machine_input argument. */
@@ -235,13 +357,7 @@ export interface MachineInputArgs {
   readonly keys?: string
 }
 
-/**
- * Validate one action argument set against its own field requirements and
- * encode the script's stdin record.
- * @param args - the model-supplied arguments.
- * @returns the JSON payload string.
- * @throws MachineInputError naming the offending field.
- */
+/** Validate and normalize one `machine_input` argument set. */
 export function machineInputPayload(args: MachineInputArgs): string {
   const int = (name: 'x' | 'y' | 'dx' | 'dy', value: number | undefined, required: boolean): number | undefined => {
     if (value === undefined) {
@@ -282,11 +398,10 @@ export function machineInputPayload(args: MachineInputArgs): string {
       return JSON.stringify({ action: args.action, keys })
     }
   }
+  throw new MachineInputError(`unknown action: ${args.action}`)
 }
 
-/** The captured frame name; the stamp sorts chronologically in the rail. */
+/** Base file name for a stored screenshot. */
 function pngName(): string {
-  const now = new Date()
-  const pad = (value: number): string => String(value).padStart(2, '0')
-  return `screenshot-${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.png`
+  return `captura-${Date.now()}.png`
 }

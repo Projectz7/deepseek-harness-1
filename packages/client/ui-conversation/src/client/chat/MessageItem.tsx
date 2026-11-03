@@ -290,15 +290,12 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
       {...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }}
       t={t}
       actions={text => (
-        <>
-          <MessageIconActions
-            text={text}
-            time={data.time}
-            clock="start"
-            className={css.actions}
-            t={t}
-          />
-          {forkAt !== undefined && (
+        <MessageIconActions
+          text={text}
+          time={data.time}
+          clock="start"
+          className={css.actions}
+          extraActions={forkAt === undefined ? undefined : (
             <button
               type="button"
               className={css.action}
@@ -309,7 +306,8 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
               <IconRefreshOutline16 />
             </button>
           )}
-        </>
+          t={t}
+        />
       )}
     />
   )

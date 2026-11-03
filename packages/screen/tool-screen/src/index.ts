@@ -240,8 +240,21 @@ export function apply(ctx: Context, config: Config): void {
       description: 'Capture one screenshot of the user\'s primary display and return a detailed structured analysis '
         + '(page purpose, all visible text, interactive elements with (x,y) coordinates, layout, state, available actions) '
         + 'plus the image itself. Use this to see the UI, read text, identify clickable elements and their positions, '
-        + 'and navigate. The VLM analysis works with any model. Oversized frames are downscaled before storage.',
-      parameters: {},
+        + 'and navigate. Supports cropped capture for high-resolution inspection of small areas '
+        + '(DevTools panels, console, network tab). The VLM analysis works with any model. Oversized frames are downscaled before storage.',
+      parameters: {
+        region: {
+          type: 'object',
+          description: 'Optional crop region for higher-resolution capture of a specific area (e.g., DevTools panel). Coordinates in screen pixels.',
+          additionalProperties: false,
+          properties: {
+            x: { type: 'integer', required: true, description: 'Left edge in screen pixels.' },
+            y: { type: 'integer', required: true, description: 'Top edge in screen pixels.' },
+            width: { type: 'integer', required: true, description: 'Width in pixels.' },
+            height: { type: 'integer', required: true, description: 'Height in pixels.' },
+          },
+        },
+      },
       output: {
         schema: {
           type: 'object',
@@ -260,11 +273,16 @@ export function apply(ctx: Context, config: Config): void {
       presentCall(): GenericCallView {
         return { card: 'generic', title: 'Capturar tela', kind: 'read' }
       },
-      async execute(_args, exec) {
+      async execute(args, exec) {
         if (!limits.mediaTypes.includes('image/png')) {
           throw new Error('screen_capture refused: this deployment does not accept image/png attachments')
         }
-        const captured = await ctx.screenCapture.capture({ signal: exec.signal, maxSide: limits.maxImageDimension })
+        const regionArg = (args as { region?: { x: number; y: number; width: number; height: number } }).region
+        const region = regionArg === undefined ? undefined : regionArg
+        const captureOpts = region === undefined
+          ? { signal: exec.signal, maxSide: limits.maxImageDimension }
+          : { signal: exec.signal, maxSide: limits.maxImageDimension, region }
+        const captured = await ctx.screenCapture.capture(captureOpts)
         let ref: ImageAttachmentRef
         try {
           ref = await attachments.saveImage({ data: captured.bytes, mediaType: 'image/png', name: pngName() })

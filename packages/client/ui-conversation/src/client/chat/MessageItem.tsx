@@ -15,6 +15,7 @@ import { CompactionItem } from './CompactionItem.tsx'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
 import { MessageIconActions } from './MessageIconActions.tsx'
 import { IconRefreshOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
+import iconCss from './MessageIconActions.module.css'
 import css from './MessageItem.module.css'
 
 type UserImage = Extract<UserMessageNode['content'][number], { type: 'image' }>
@@ -298,7 +299,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
           extraActions={forkAt === undefined ? undefined : (
             <button
               type="button"
-              className={css.action}
+              className={iconCss.action}
               aria-label={t('message.resetToHere')}
               title={t('message.resetToHere')}
               onClick={() => { forkAt(node.seq, text) }}

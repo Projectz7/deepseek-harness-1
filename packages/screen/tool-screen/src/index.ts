@@ -186,12 +186,20 @@ async function describeScreen(
     messages: [{
       role: 'user',
       content: [
-        { type: 'text', text: 'Describe this screenshot in detail. Include: all visible text, UI elements, layout, colors, buttons, inputs, and any interactive elements. Be thorough and precise so a developer can understand the UI and navigate it.' },
+        { type: 'text', text: 'Analyze this screenshot and return a structured report. Include: '
+          + '1) PAGE: what page/screen this is and its purpose. '
+          + '2) TEXT: all visible text (headings, labels, buttons, links, paragraphs). '
+          + '3) ELEMENTS: list every interactive element (buttons, inputs, links, menus, tabs) with their approximate position as (x,y) coordinates on the image (origin top-left). '
+          + '4) LAYOUT: describe the layout structure (header, sidebar, main content, footer). '
+          + '5) STATE: current state (loading, error, empty, populated, modal open, etc.). '
+          + '6) ACTIONS: what actions are available to the user right now. '
+          + 'Be precise with coordinates — the AI will use them to click/type via machine_input. '
+          + 'Image dimensions in pixels are in the metadata; scale coordinates accordingly.' },
         { type: 'image_url', image_url: { url: `data:image/png;base64,${base64}` } },
       ],
     }],
-    max_tokens: 2048,
-    temperature: 0.2,
+    max_tokens: 4096,
+    temperature: 0.1,
   })
   try {
     const response = await fetch(`${baseUrl}/chat/completions`, {
@@ -229,10 +237,10 @@ export function apply(ctx: Context, config: Config): void {
 
     ctx.tools.register(defineTool({
       name: 'screen_capture',
-      description: 'Capture one screenshot of the user\'s primary display and return a detailed description '
-        + 'of what is on screen (via VLM) plus the image itself. Use this to see the UI, read text, '
-        + 'identify elements, and navigate. Oversized frames are downscaled before storage. '
-        + 'Works with any model — text-only models receive a VLM-generated description.',
+      description: 'Capture one screenshot of the user\'s primary display and return a detailed structured analysis '
+        + '(page purpose, all visible text, interactive elements with (x,y) coordinates, layout, state, available actions) '
+        + 'plus the image itself. Use this to see the UI, read text, identify clickable elements and their positions, '
+        + 'and navigate. The VLM analysis works with any model. Oversized frames are downscaled before storage.',
       parameters: {},
       output: {
         schema: {
@@ -336,7 +344,7 @@ function captureContent(value: ScreenCaptureValue): ContentBlock[] {
     { type: 'text', text: `<path>${value.path}</path>\n<type>image</type>\n<content>${value.image.mediaType} image, ${value.image.width}x${value.image.height} px, ${value.image.bytes} bytes</content>` },
   ]
   if (value.description !== undefined) {
-    blocks.push({ type: 'text', text: `VLM description:\n${value.description}` })
+    blocks.push({ type: 'text', text: `=== SCREEN ANALYSIS (VLM) ===\n${value.description}\n=== END ANALYSIS ===` })
   }
   blocks.push({ type: 'image', attachment: imageRefFromValue(value.image) })
   return blocks

@@ -283,7 +283,7 @@ export function apply(ctx: Context, config: Config): void {
             ...(ref.name === undefined ? {} : { name: ref.name }),
             ...(ref.originalDimensions === undefined ? {} : { originalDimensions: { ...ref.originalDimensions } }),
           },
-          description,
+          ...(description === undefined ? {} : { description }),
         }
         return value
       },

@@ -51,16 +51,34 @@ export function BackgroundTasks({
   useSessions,
   t,
 }: BackgroundTasksProps) {
-  const { jobsBySession, sessionId } = useSessions()
+  // The slot-runtime `useSessions` hook takes a selector; passing none leaves
+  // the selector undefined and crashes the render with "l is not a function".
+  const snapshot = useSessions((state: unknown) => state) as {
+    jobsBySession?: unknown
+    sessionId?: unknown
+    current?: unknown
+    byId?: unknown
+  }
+  // The slot-runtime feed is a record keyed by session; unit tests pass a
+  // Map. Normalize so either shape resolves to the per-session job list.
+  const jobsBySession = snapshot.jobsBySession
+  const sessionId = (snapshot.sessionId ?? snapshot.current) as string | undefined
+  const jobListFor = (id: string | undefined): readonly unknown[] => {
+    if (id === undefined) return []
+    if (jobsBySession instanceof Map) return (jobsBySession.get(id) as readonly unknown[] | undefined) ?? []
+    const record = jobsBySession as Record<string, readonly unknown[] | undefined> | undefined
+    return (record !== undefined ? record[id] : undefined) ?? []
+  }
   const jobs = useMemo(() => {
     if (sessionId === undefined) return []
-    const list = jobsBySession.get(sessionId)
-    return list === undefined ? [] : [...list.values()].sort(
-      (a, b) => (a.status === 'running' ? -1 : 1) - (b.status === 'running' ? -1 : 1),
+    const list = jobListFor(sessionId)
+    return list.length === 0 ? [] : [...list].sort(
+      (a, b) => ((a as { status?: string }).status === 'running' ? -1 : 1)
+        - (((b as { status?: string }).status === 'running' ? -1 : 1)),
     )
-  }, [jobsBySession, sessionId])
+  }, [jobListFor, sessionId])
 
-  const running = jobs.filter((j) => j.status === 'running').length
+  const running = jobs.filter(j => j.status === 'running').length
 
   const [open, setOpen] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
@@ -93,9 +111,9 @@ export function BackgroundTasks({
       <button
         type="button"
         className={css.header}
-        onClick={() => { setOpen((v) => !v) }}
+        onClick={() => { setOpen(v => !v) }}
         onKeyDown={(e: KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen((v) => !v) }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(v => !v) }
         }}
       >
         <span className={css.headerLabel}>{t('title')}</span>
@@ -105,7 +123,7 @@ export function BackgroundTasks({
 
       {open && jobs.length > 0 && (
         <div className={css.list}>
-          {jobs.map((job) => (
+          {jobs.map(job => (
             <div key={job.id} className={css.row}>
               <StateDot state={dotState(job.status)} />
               <div className={css.rowContent}>

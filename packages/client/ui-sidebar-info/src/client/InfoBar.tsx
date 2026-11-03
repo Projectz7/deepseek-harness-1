@@ -7,7 +7,7 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './InfoBar.module.css'
 
 export type InfoBarProps =
-  { wide: boolean; useSessions: any }
+  { wide: boolean; useSessions: unknown }
   & PropsLocale<'sidebar-info'>
 
 interface SessionRow {
@@ -21,11 +21,20 @@ interface SessionRow {
 
 export function InfoBar({ wide, useSessions, t }: InfoBarProps) {
   if (!wide) return null
-  const data = (useSessions as () => {
-    sessions: Map<string, SessionRow>
-    activeSessionId: string | undefined
-  })()
-  const { sessions, activeSessionId } = data
+  // The slot-runtime `useSessions` hook takes a selector; passing none leaves
+  // the selector undefined and crashes the render with "l is not a function".
+  const snapshot = (useSessions as (selector: (state: unknown) => unknown) => unknown)((state: unknown) => state) as {
+    sessions?: unknown
+    activeSessionId?: unknown
+    byId?: unknown
+    current?: unknown
+  }
+  // The slot-runtime feed is keyed by `byId`/`current`; unit tests pass a
+  // `sessions`/`activeSessionId` shape. Normalize so either resolves.
+  const sessions = (snapshot.sessions instanceof Map
+    ? snapshot.sessions
+    : new Map(Object.entries((snapshot.byId as Record<string, unknown> | undefined) ?? {}))) as Map<string, SessionRow>
+  const activeSessionId = (snapshot.activeSessionId ?? snapshot.current) as string | undefined
   const session = activeSessionId !== undefined ? sessions.get(activeSessionId) : undefined
   const connected = session !== undefined
   const shortDir = session?.cwd !== undefined

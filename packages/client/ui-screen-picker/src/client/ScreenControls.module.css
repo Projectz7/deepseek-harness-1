@@ -1,0 +1,61 @@
+/* Machine-access composer controls; idiom mirrors VoiceControls.module.css. */
+
+.controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.65;
+  cursor: pointer;
+}
+
+.button:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.live {
+  opacity: 1;
+  color: var(--dsw-alias-state-business-primary);
+  animation: screen-pulse 1.6s ease-in-out infinite;
+}
+
+.stop {
+  width: 20px;
+  opacity: 0.75;
+}
+
+.stop:hover {
+  opacity: 1;
+}
+
+/* Capture notices stay screen-reader-visible: the row is icon-only. */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes screen-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}

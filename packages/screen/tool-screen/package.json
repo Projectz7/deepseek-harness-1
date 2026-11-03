@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-tool-screen",
-  "description": "Model-facing screen capture tool (screenshot/view) for autonomous vision",
+  "description": "Model-facing machine-power tools: real screen capture and auxiliary mouse/keyboard control on Windows hosts",
   "version": "0.1.1-rc.2",
   "publishConfig": { "access": "public" },
   "repository": { "type": "git", "url": "git+https://github.com/deepseek-ai/deepseek-harness.git", "directory": "packages/screen/tool-screen" },
@@ -10,7 +10,25 @@
   "exports": { ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" }, "./package.json": "./package.json" },
   "files": ["lib"],
   "scripts": { "build": "tsc -p tsconfig.json", "test": "vitest run", "typecheck": "tsc -b" },
-  "dependencies": { "@deepseek-ai/cordis": "workspace:^", "@deepseek-ai/dsh-screen-capture": "workspace:^", "@deepseek-ai/dsh-tools": "workspace:^" },
-  "peerDependencies": { "@deepseek-ai/cordis": "workspace:^" },
-  "devDependencies": { "@deepseek-ai/cordis": "workspace:^", "vitest": "^4.0.0" }
+  "license": "MIT",
+  "dependencies": {
+    "@deepseek-ai/schemastery": "workspace:^",
+    "@deepseek-ai/dsh-screen-capture": "workspace:^",
+    "@deepseek-ai/dsh-tool-fs": "workspace:^",
+    "@deepseek-ai/dsh-tools": "workspace:^"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-attachment": "workspace:^",
+    "@deepseek-ai/dsh-llm": "workspace:^",
+    "@deepseek-ai/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-attachment": "workspace:^",
+    "@deepseek-ai/dsh-llm": "workspace:^",
+    "@deepseek-ai/dsh-screen-capture": "workspace:^",
+    "@deepseek-ai/dsh-tool-fs": "workspace:^",
+    "@deepseek-ai/dsh-tools": "workspace:^",
+    "@deepseek-ai/cordis": "workspace:^",
+    "vitest": "^4.0.0"
+  }
 }

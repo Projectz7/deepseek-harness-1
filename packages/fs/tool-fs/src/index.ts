@@ -15,6 +15,10 @@ import { applyReadImageTool } from './read-image.ts'
 import { READ_MAX_BYTES, READ_MAX_LINE_LENGTH } from './read-render.ts'
 import { FsSandboxController } from './sandbox.ts'
 
+// Public image-tool helpers shared with sibling tool packages (tool-screen
+// materializes the same durable-attachment envelope).
+export { assertImageCapableRoute, imageMediaTypeForPath, imageRefFromValue, type ImageReadValue } from './read-image.ts'
+
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'tool-fs'
 

@@ -61,6 +61,11 @@ const windowsOnlyCoverageExclusions = process.platform !== 'win32'
       // executes only on win32; its decision logic is unit-pinned on every
       // host through the injected-internals suites.
       'packages/subprocess/subprocess-local/src/windows-inspector.ts',
+      // The machine-power bridge executes only on win32 (user32/SendKeys +
+      // interactive desktop); its declarations, payload encoding, and script
+      // builders are unit-pinned on every host.
+      'packages/screen/screen-capture/src/**/*.ts',
+      'packages/screen/tool-screen/src/**/*.ts',
     ]
   : []
 

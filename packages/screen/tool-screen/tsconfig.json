@@ -1,6 +1,15 @@
 {
   "extends": "../../../tsconfig.base.json",
-  "compilerOptions": { "rootDir": "src", "outDir": "lib/types", "types": [] },
+  "compilerOptions": { "rootDir": "src", "outDir": "lib/types" },
   "include": ["src/**/*"],
-  "references": [{ "path": "../screen-capture" }, { "path": "../../core/tools" }, { "path": "../../runtime-diagnostics/invariants" }]
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../../vendor/schemastery" },
+    { "path": "../screen-capture" },
+    { "path": "../../core/tools" },
+    { "path": "../../attachment/attachment" },
+    { "path": "../../llm/llm" },
+    { "path": "../../fs/tool-fs" },
+    { "path": "../../runtime-diagnostics/invariants" }
+  ]
 }

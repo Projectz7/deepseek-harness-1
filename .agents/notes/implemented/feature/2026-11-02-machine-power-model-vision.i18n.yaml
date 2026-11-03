@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-02-machine-power-model-vision.md
+2026-11-02-machine-power-model-vision.md: da8141982fafc5f773c3bc376b22996e4c4d73b6
+2026-11-02-machine-power-model-vision.zh.md: 8fbf582aeef9138700d1a66f0409d410fdcb4473

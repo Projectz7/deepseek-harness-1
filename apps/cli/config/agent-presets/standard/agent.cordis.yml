@@ -250,3 +250,26 @@
   config:
     fetch: false
     searchTimeoutMs: 60000
+
+# ── machine power ───────────────────────────────────────────────────────────
+
+# The capture bridge is per-agent here: it spawns its own PowerShell child per
+# frame and holds only the request outcome, so an entry-local realm keeps the
+# service private to this agent — a sibling preset without these rows neither
+# mounts nor pays for it. `tool-screen` shares the realm because it injects
+# `screenCapture` directly; `attachments` and `tools` stay on the host plane
+# and the rows resolve those host instances. Windows-only: the bridge is a
+# user32/System.Drawing script, so both rows fold away on every other platform.
+- id: machine-power
+  name: cordis:group
+  group: true
+  isolate:
+    screenCapture: true
+  config:
+    - id: screen-capture
+      name: '@deepseek-ai/dsh-screen-capture'
+      disabled: !!js process.platform !== 'win32'
+
+    - id: tool-screen
+      name: '@deepseek-ai/dsh-tool-screen'
+      disabled: !!js process.platform !== 'win32'

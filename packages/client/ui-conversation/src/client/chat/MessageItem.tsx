@@ -14,6 +14,7 @@ import { ReferenceIcon } from '../reference/ReferenceIcon.tsx'
 import { CompactionItem } from './CompactionItem.tsx'
 import { ContextInjectionRow } from './ContextInjectionRow.tsx'
 import { MessageIconActions } from './MessageIconActions.tsx'
+import { IconRefreshOutline16 } from '@deepseek-ai/dsh-client-ui-primitives'
 import css from './MessageItem.module.css'
 
 type UserImage = Extract<UserMessageNode['content'][number], { type: 'image' }>
@@ -279,8 +280,8 @@ export function PendingSteeringBubble({ content, renderMessageImages, t }: {
 
 /** User and admitted-steering keyed Chat renderer. */
 export const UserMessageNodeView = memo(function UserMessageNodeView({
-  node, renderMessageImages, t,
-}: ChatNodeViewProps<'user' | 'steering'>) {
+  node, renderMessageImages, t, forkAt,
+}: ChatNodeViewProps<'user' | 'steering'> & { forkAt?: ChatNodeOwnerProps['forkAt'] }) {
   const data = node.data
   return (
     <UserStyleBubble
@@ -289,13 +290,26 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
       {...data.referenceLabels === undefined ? {} : { referenceLabels: data.referenceLabels }}
       t={t}
       actions={text => (
-        <MessageIconActions
-          text={text}
-          time={data.time}
-          clock="start"
-          className={css.actions}
-          t={t}
-        />
+        <>
+          <MessageIconActions
+            text={text}
+            time={data.time}
+            clock="start"
+            className={css.actions}
+            t={t}
+          />
+          {forkAt !== undefined && (
+            <button
+              type="button"
+              className={css.action}
+              aria-label={t('message.resetToHere')}
+              title={t('message.resetToHere')}
+              onClick={() => { forkAt(node.seq) }}
+            >
+              <IconRefreshOutline16 />
+            </button>
+          )}
+        </>
       )}
     />
   )

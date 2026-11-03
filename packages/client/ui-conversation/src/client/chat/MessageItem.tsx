@@ -304,7 +304,7 @@ export const UserMessageNodeView = memo(function UserMessageNodeView({
               className={css.action}
               aria-label={t('message.resetToHere')}
               title={t('message.resetToHere')}
-              onClick={() => { forkAt(node.seq) }}
+              onClick={() => { forkAt(node.seq, text) }}
             >
               <IconRefreshOutline16 />
             </button>

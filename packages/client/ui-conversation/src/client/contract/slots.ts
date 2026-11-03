@@ -773,8 +773,10 @@ export interface ChatViewInjected {
     /** Last reader position, or null when pinned or never recorded. */
     read: () => ChatScrollPosition | null
   }
-  /** Fork through the completed turn ending at the eligible message `seq`, then open the child. */
-  forkAt: (seq: number) => void
+  /** Fork through the completed turn ending at the eligible message `seq`,
+   * then open the child; an optional `text` seeds the child's composer draft
+   * so the user can edit and resend. */
+  forkAt: (seq: number, text?: string) => void
   /**
    * Prose file-mention vocabulary for one closing message, from the optional
    * {@link ChatFileMentions} service (resolved lazily per call, so composing

@@ -416,9 +416,17 @@ export function apply(ctx: Context): void {
           },
           read: () => chatScrollPositions.get(sessionId) ?? null,
         },
-        forkAt: (seq) => {
+        forkAt: (seq, text) => {
           sessions.fork({ sessionId, atSeq: seq, increaseTitle: true })
-            .then((childId) => { sessions.open(childId) })
+            .then((childId) => {
+              sessions.open(childId)
+              // Restore the message text into the child's composer so the user
+              // can edit and resend from the rewind point instead of re-typing.
+              if (text !== undefined && text.trim() !== '') {
+                const childShell = inputHub.shell(childId)
+                if (childShell !== undefined) childShell.setDraft(text)
+              }
+            })
             .catch(() => {
               // Fork or child-rename failure keeps the source view untouched.
             })

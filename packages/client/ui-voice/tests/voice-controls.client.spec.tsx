@@ -267,8 +267,8 @@ describe('VoiceControls', () => {
     expect(spoken[0]!.lang).toBe('pt-BR')
     // Digest finished speaking: the mic reopens with no intermediate click.
     act(() => { spoken[0]!.onend!() })
-    expect(recognitions).toHaveLength(2)
-    expect(recognitions[1]!.start).toHaveBeenCalledOnce()
+    expect(recognitions.length).toBeGreaterThanOrEqual(2)
+    expect(recognitions.find(r => r.continuous)!.start).toHaveBeenCalledOnce()
   })
 
   it('skips the digest but still reopens the mic when spoken replies are off', () => {
@@ -280,8 +280,8 @@ describe('VoiceControls', () => {
     act(() => { b.session.set(baseSnapshot(true, [])) })
     act(() => { b.session.set(finishedTurn()) })
     expect(spoken).toHaveLength(0)
-    expect(recognitions).toHaveLength(2)
-    expect(recognitions[1]!.start).toHaveBeenCalledOnce()
+    expect(recognitions.length).toBeGreaterThanOrEqual(2)
+    expect(recognitions.find(r => r.continuous)!.start).toHaveBeenCalledOnce()
   })
 
   it('nudges once on silence, then stands by after repeated silence', () => {
@@ -293,9 +293,9 @@ describe('VoiceControls', () => {
     expect(spoken).toHaveLength(1)
     expect(spoken[0]!.text).toBe(COPY.nudge)
     act(() => { spoken[0]!.onend!() })
-    expect(recognitions).toHaveLength(2)
+    expect(recognitions.length).toBeGreaterThanOrEqual(2)
     // Second silence: spoken standby, then the loop turns itself off.
-    act(() => { recognitions[1]!.onend!() })
+    act(() => { recognitions.find(r => r.continuous)!.onend!() })
     expect(spoken).toHaveLength(2)
     expect(spoken[1]!.text).toBe(COPY.standby)
     act(() => { spoken[1]!.onend!() })

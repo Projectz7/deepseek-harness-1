@@ -13,6 +13,7 @@ import {
   stopSpeaking,
   voiceSupported,
   VOICE_LANG,
+  watchBargeIn,
   type VoiceRecognition,
 } from './speech.ts'
 
@@ -85,11 +86,26 @@ export function VoiceControls(props: VoiceControlsProps) {
     setListening(false)
   }, [clearHold])
 
+  const bargeRef = useRef<{ stop(): void } | undefined>(undefined)
+
   const speakDigest = useCallback((text: string, after: () => void): void => {
     setSpeaking(true)
-    speak(text, () => {
+    // Barge-in: while the digest is spoken, listen briefly for a pt-BR stop
+    // phrase. On interrupt, cut the speech and hand the mic straight back to
+    // the owner; the normal `after` still runs once, via the watcher's done.
+    let interrupted = false
+    const watcher = watchBargeIn(() => {
+      interrupted = true
+      stopSpeaking()
+    }, () => {
+      if (bargeRef.current === watcher) bargeRef.current = undefined
       setSpeaking(false)
       after()
+    })
+    bargeRef.current = watcher
+    speak(text, () => {
+      if (interrupted) return
+      watcher.stop()
     }, liveRef.current.neural)
   }, [])
 

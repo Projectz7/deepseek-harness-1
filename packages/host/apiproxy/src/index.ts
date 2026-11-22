@@ -59,6 +59,21 @@ export interface Config {
    * @default 1024
    */
   coldBlankProbeMaxBytes?: number
+  /**
+   * Whether this deployment synthesizes spoken digests through the keyless
+   * Edge read-aloud service. `false` answers the voice route 503 — for
+   * deployments whose egress must not reach the speech service; the
+   * browser client then speaks through its platform synthesizer.
+   * @default true
+   */
+  voiceTts?: boolean
+  /**
+   * The model-key rotator's read-only health endpoint the Fábrica widget
+   * digest probes; relocate it when the rotator does not listen on the
+   * pinned local port.
+   * @default http://127.0.0.1:3082/health
+   */
+  fabricaRotatorHealthUrl?: string
 }
 
 /**
@@ -69,7 +84,7 @@ export interface Config {
 export class ApiProxyService extends Service implements ApiProxy {
   static inject = [
     'agentDefaultModel', 'agents', 'attachments', 'directoryPicker', 'llm', 'sessions', 'subagents', 'sessionQuery',
-    'tools', 'userQuestions', 'workspaceRegistry',
+    'tools', 'userQuestions', 'workspaceRegistry', 'browser',
   ]
 
   static Config: z<Config> = z.object({
@@ -77,6 +92,8 @@ export class ApiProxyService extends Service implements ApiProxy {
     sessionExportCompressionLevel: z.number().step(1).min(0).max(9)
       .default(DEFAULT_SESSION_LOG_COMPRESSION_LEVEL) as z<SessionLogCompressionLevel>,
     coldBlankProbeMaxBytes: z.natural().default(DEFAULT_COLD_BLANK_PROBE_MAX_BYTES),
+    voiceTts: z.boolean(),
+    fabricaRotatorHealthUrl: z.string(),
   })
 
   readonly sessions: ApiProxy['sessions']
@@ -91,13 +108,15 @@ export class ApiProxyService extends Service implements ApiProxy {
   readonly llm: ApiProxy['llm']
   readonly events: ApiProxy['events']
   readonly downloads: ApiProxy['downloads']
+  readonly voice: ApiProxy['voice']
+  readonly fabrica: ApiProxy['fabrica']
+  readonly browser: ApiProxy['browser']
   readonly respond: ApiProxy['respond']
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'apiProxy')
     const api = createApiProxy(ctx, {
       defaultModelSelection: () => ctx.agentDefaultModel.currentSelection(),
-      saveDefaultModelSelection: selection => ctx.agentDefaultModel.saveSelection(selection),
       cwd: process.cwd(),
       ...config.nativeOpen === undefined ? {} : { canOpenPath: () => config.nativeOpen as boolean },
       ...(config.sessionExportCompressionLevel === undefined
@@ -106,6 +125,29 @@ export class ApiProxyService extends Service implements ApiProxy {
       ...(config.coldBlankProbeMaxBytes === undefined
         ? {}
         : { coldBlankProbeMaxBytes: config.coldBlankProbeMaxBytes }),
+      ...(config.voiceTts === false
+        ? {
+          synthesizeSpeech: async () =>
+            new Response('neural voice synthesis is disabled by deployment configuration', { status: 503 }),
+        }
+        : {}),
+      ...(config.fabricaRotatorHealthUrl === undefined
+        ? {}
+        : { fabricaRotatorHealthUrl: config.fabricaRotatorHealthUrl }),
+      ...(() => {
+        const browser = ctx.get('browser') as {
+          getTab(): { targetId: string; url: string; title: string } | null
+          attachViaCdp(url: string): Promise<{ targetId: string; url: string; title: string }>
+          detach(): void
+        } | undefined
+        return browser === undefined ? {} : {
+          browser: {
+            getTab: () => browser.getTab(),
+            attachViaCdp: (url: string) => browser.attachViaCdp(url),
+            detach: () => browser.detach(),
+          },
+        }
+      })(),
     })
     this.sessions = api.sessions
     this.subagents = api.subagents
@@ -119,6 +161,9 @@ export class ApiProxyService extends Service implements ApiProxy {
     this.llm = api.llm
     this.events = api.events
     this.downloads = api.downloads
+    this.voice = api.voice
+    this.fabrica = api.fabrica
+    this.browser = api.browser
     // createApiProxy returns closures (no `this` capture), so the bind is
     // behavior-neutral.
     this.respond = api.respond.bind(api)

@@ -3087,6 +3087,21 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     downloads: {
       sessionLog: () => Promise.resolve(new Response('fixture mode does not serve session export', { status: 404 })),
     },
+    // Same contract-satisfaction stub: fixture mode has no speech-synthesis
+    // route, so the spoken-digest GET never dispatches here.
+    voice: {
+      tts: () => Promise.resolve(new Response('fixture mode does not serve speech synthesis', { status: 404 })),
+    },
+    // Same contract-satisfaction stub: fixture mode has no workspace factory
+    // files, so the Fábrica widget's digest GET never dispatches here.
+    fabrica: {
+      digest: () => Promise.resolve(new Response('fixture mode does not serve the fabrica digest', { status: 404 })),
+    },
+    browser: {
+      getTab: r => Promise.resolve(ok(r, null)),
+      attachViaCdp: r => Promise.resolve(ok(r, { targetId: '', url: '', title: '' })),
+      detach: r => Promise.resolve(ok(r, {})),
+    },
   }
 
   const rpc: ClientConnectionRpc = {
@@ -3226,7 +3241,11 @@ export class FixtureApiClient extends AbstractApiClient {
       case 'credentials.unset': return this.api.credentials.unset(request)
       case 'llm.providers': return this.api.llm.providers(request)
       case 'llm.models': return this.api.llm.models(request)
+      case 'browser.getTab': return this.api.browser.getTab(request)
+      case 'browser.attachViaCdp': return this.api.browser.attachViaCdp(request, signal)
+      case 'browser.detach': return this.api.browser.detach(request)
       case 'llm.discoverModels': return this.api.llm.discoverModels(request, signal)
+      default: throw new Error(`fixture: unhandled RPC method ${String(method)}`)
     }
   }
 

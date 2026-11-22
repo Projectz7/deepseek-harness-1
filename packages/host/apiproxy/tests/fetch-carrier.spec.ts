@@ -294,6 +294,21 @@ function fakeApi(overrides: Partial<{ muxFrames: MuxFrame[]; hostFrames: HostFra
         return new Response('stub', { status: 404 })
       },
     },
+    voice: {
+      async tts() {
+        return new Response('stub', { status: 404 })
+      },
+    },
+    fabrica: {
+      async digest() {
+        return new Response('stub', { status: 404 })
+      },
+    },
+    browser: {
+      async getTab(r) { return { rpcId: r.rpcId, result: { ok: true, value: null } } },
+      async attachViaCdp(r) { return { rpcId: r.rpcId, result: { ok: true, value: { targetId: '', url: '', title: '' } } } },
+      async detach(r) { return { rpcId: r.rpcId, result: { ok: true, value: {} } } },
+    },
   }
 }
 

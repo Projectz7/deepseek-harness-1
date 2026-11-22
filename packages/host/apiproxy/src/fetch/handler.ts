@@ -10,6 +10,8 @@ import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import type { ApiProxy, MuxFrame, HostFrame } from '../api/index.ts'
 import { sessionLogQuerySchema } from '../api/downloads.schema.ts'
+import { voiceTtsQuerySchema } from '../api/voice.schema.ts'
+import { fabricaQuerySchema } from '../api/fabrica.schema.ts'
 import type { RequestPayload, ResponseValue, RpcMethodMap } from '../api/rpc-map.ts'
 import type { ClientRequest, RpcError, RpcRequest, RpcResponse, ServerRequest, ServerResponse } from '../api/rpc.ts'
 import { RpcId } from '../api/rpc.ts'
@@ -70,6 +72,11 @@ import {
   subagentListRequestSchema,
   subagentPromptRequestSchema,
 } from '../api/subagents.schema.ts'
+import {
+  browserGetTabRequestSchema,
+  browserAttachViaCdpRequestSchema,
+  browserDetachRequestSchema,
+} from '../api/browser.schema.ts'
 
 /**
  * Unary dispatch table, keyed by (and compiler-locked to) RpcMethodMap: a map row without a
@@ -140,6 +147,9 @@ const UNARY_ROUTES: UnaryRoutes = {
   'llm.providers': { schema: llmProvidersRequestSchema, invoke: (api, r) => api.llm.providers(r) },
   'llm.models': { schema: llmModelsRequestSchema, invoke: (api, r) => api.llm.models(r) },
   'llm.discoverModels': { schema: llmDiscoverModelsRequestSchema, invoke: (api, r, signal) => api.llm.discoverModels(r, signal) },
+  'browser.getTab': { schema: browserGetTabRequestSchema, invoke: (api, r) => api.browser.getTab(r) },
+  'browser.attachViaCdp': { schema: browserAttachViaCdpRequestSchema, invoke: (api, r, signal) => api.browser.attachViaCdp(r, signal) },
+  'browser.detach': { schema: browserDetachRequestSchema, invoke: (api, r) => api.browser.detach(r) },
 }
 
 /** Route lookup that narrows an arbitrary path segment to a map key (single cast point for the string→key refinement). */
@@ -265,6 +275,30 @@ export function toFetchHandler(api: ApiProxy): { fetch: typeof fetch } {
           return new Response('missing or invalid sessionId query parameter', { status: 400 })
         }
         const response = await api.downloads.sessionLog(parsed.data, req.signal)
+        if (req.method === 'GET') return response
+        await response.body?.cancel()
+        return new Response(null, { status: response.status, headers: response.headers })
+      }
+      if (path === '/api/voice.tts' && (req.method === 'GET' || req.method === 'HEAD')) {
+        // Same query-param boundary as session export; the bound on text
+        // keeps the spoken digest on one query string.
+        const parsed = voiceTtsQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+        if (!parsed.success) {
+          return new Response('missing text or text longer than 400 characters', { status: 400 })
+        }
+        const response = await api.voice.tts(parsed.data, req.signal)
+        if (req.method === 'GET') return response
+        await response.body?.cancel()
+        return new Response(null, { status: response.status, headers: response.headers })
+      }
+      if (path === '/api/fabrica' && (req.method === 'GET' || req.method === 'HEAD')) {
+        // Same query-param boundary as session export; the workspaceId names
+        // the registered root the fixed FABRICA-*.md files are read under.
+        const parsed = fabricaQuerySchema.safeParse(Object.fromEntries(url.searchParams))
+        if (!parsed.success) {
+          return new Response('missing or invalid workspaceId query parameter', { status: 400 })
+        }
+        const response = await api.fabrica.digest(parsed.data, req.signal)
         if (req.method === 'GET') return response
         await response.body?.cancel()
         return new Response(null, { status: response.status, headers: response.headers })

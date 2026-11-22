@@ -6,7 +6,7 @@
 import { randomUUID } from 'node:crypto'
 import { mkdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { dirname } from 'node:path'
+import { dirname, join } from 'node:path'
 import { z as zod } from 'zod'
 import type { Context } from '@deepseek-ai/cordis'
 import { installModelSelection } from '@deepseek-ai/dsh-agent'
@@ -110,6 +110,15 @@ import {
   inspectApiRemoteSession,
 } from '@deepseek-ai/dsh-api-remotes'
 import { canOpenNativePath, openNativePath, openNativeTextFile } from './native-path-opener.ts'
+import { resolveNeuralVoice, synthesizeNeuralSpeech } from './voice-tts.ts'
+import {
+  DEFAULT_FABRICA_ROTATOR_HEALTH_URL, EMPTY_FABRICA_DAILY, EMPTY_FABRICA_PLAN, EMPTY_FABRICA_REPORT,
+  EMPTY_FABRICA_STATE, FABRICA_FILE_NAMES, localDateIso, parseDailyDigest, parsePlanProgress,
+  parseReportExcerpt, parseStateExcerpt, probeFabricaRotator, readFabricaFile,
+} from './fabrica-digest.ts'
+import type { FabricaDigest } from './api/fabrica.ts'
+// Type-only: merges the tokenUsage projection key the fabrica digest reads.
+import type {} from '@deepseek-ai/dsh-token-meter'
 
 /** Page size when history is called without maxMessages. */
 const DEFAULT_MAX_MESSAGES = 50
@@ -582,15 +591,6 @@ export interface ApiProxyDefaults {
    * reaches the sessions that have not run a turn yet.
    */
   defaultModelSelection: () => ModelSelection
-  /**
-   * Record a selection as the new default. Either absent, or a closure that
-   * may itself decline — the gateway plugin always passes one, and it no-ops
-   * when the deployment mounts no settings provider or when the write races
-   * service teardown. A switch then stays process-local. A rejection is
-   * reported and swallowed: the switch already applies to its own session,
-   * and undoing it because storage failed would be the worse outcome.
-   */
-  saveDefaultModelSelection?: (selection: ModelSelection) => Promise<void>
   /** Default project directory for new sessions whose create request carries no cwd. */
   cwd: string
   /** Native open-with-default-application; injectable for carrier tests. */
@@ -609,6 +609,36 @@ export interface ApiProxyDefaults {
    * falls back to platform detection ({@link canOpenNativePath}).
    */
   canOpenPath?: () => boolean
+  /**
+   * Neural speech synthesis; injectable for carrier tests. Absent, the
+   * built-in Edge read-aloud synthesizer runs host-side.
+   */
+  synthesizeSpeech?: (text: string, voice: string, signal: AbortSignal) => Promise<Response>
+  /**
+   * The host browser service (CDP tab handle), exposed to the web client over
+   * the browser RPC domain. Absent in unit tests that inject their own.
+   */
+  browser?: {
+    getTab(): { targetId: string; url: string; title: string } | null
+    attachViaCdp(url: string): Promise<{ targetId: string; url: string; title: string }>
+    detach(): void
+  }
+  /**
+   * One Fábrica workspace file read; injectable for digest tests. Absent,
+   * the fixed FABRICA-*.md names are read directly under the registered
+   * workspace root.
+   */
+  readFabricaFile?: import('./fabrica-digest.ts').FabricaFileReader
+  /**
+   * Rotator health probe; injectable for digest tests. Absent, the pinned
+   * local health endpoint is probed directly.
+   */
+  probeFabricaRotator?: import('./fabrica-digest.ts').FabricaRotatorProbe
+  /**
+   * The rotator's read-only health endpoint the fabrica digest probes;
+   * defaults to the pinned local key rotator.
+   */
+  fabricaRotatorHealthUrl?: string
 }
 
 /** The tool/call payload fields the presenter path reads. */
@@ -2249,13 +2279,9 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
                 : { reasoningEffort: resolved.reasoningEffort },
             }
             selectionFor(found.agent).current = selected
-            try {
-              await defaults.saveDefaultModelSelection?.(selected)
-            } catch (error: unknown) {
-              ctx.logger.warn(
-                `api-proxy: the model switch applies to this session but was not saved as the default: ${String(error)}`,
-              )
-            }
+            // Session-local by design: the deployment default belongs to the
+            // settings surfaces (and to preset model seeds), so a per-session
+            // pick cannot silently rewrite the brain of future sessions.
             return ok(request, { selected: { ...selected } })
           } catch (error: unknown) {
             return err(request, {
@@ -3371,6 +3397,35 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
       },
     },
 
+    browser: {
+      getTab(request) {
+        const tab = defaults.browser?.getTab() ?? null
+        return Promise.resolve(ok(request, tab))
+      },
+
+      async attachViaCdp(request, _signal) {
+        const browser = defaults.browser
+        if (browser === undefined) {
+          return err(request, { code: 'browser-unavailable', message: 'browser service is not mounted in this deployment', details: {} })
+        }
+        try {
+          const tab = await browser.attachViaCdp(request.payload.cdpUrl)
+          return ok(request, tab)
+        } catch (error: unknown) {
+          return err(request, {
+            code: 'browser-attach-failed',
+            message: error instanceof Error ? error.message : String(error),
+            details: { cdpUrl: request.payload.cdpUrl },
+          })
+        }
+      },
+
+      detach(request) {
+        defaults.browser?.detach()
+        return Promise.resolve(ok(request, {}))
+      },
+    },
+
     events: {
       mux(_request, signal) {
         const queue = new FrameQueue<RpcRequest<MuxFrame>>()
@@ -3635,6 +3690,58 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             },
           },
         )
+      },
+    },
+
+    voice: {
+      async tts(request, signal) {
+        const synthesize = defaults.synthesizeSpeech ?? synthesizeNeuralSpeech
+        return synthesize(request.text, resolveNeuralVoice(request.voice), signal)
+      },
+    },
+
+    fabrica: {
+      async digest(request, signal) {
+        const workspace = ctx.workspaceRegistry.get(request.workspaceId)
+        if (workspace === undefined) {
+          return new Response('workspace not found', { status: 404 })
+        }
+        const read = defaults.readFabricaFile ?? readFabricaFile
+        const probe = defaults.probeFabricaRotator ?? probeFabricaRotator
+        const healthUrl = defaults.fabricaRotatorHealthUrl ?? DEFAULT_FABRICA_ROTATOR_HEALTH_URL
+        const root = workspace.path
+        // The four fixed names under the registered root; a missing file is
+        // its section's `present: false`, and any other read failure answers
+        // 500 without echoing host paths.
+        let files: [string | undefined, string | undefined, string | undefined, string | undefined]
+        try {
+          files = await Promise.all([
+            read(join(root, FABRICA_FILE_NAMES.plan), signal),
+            read(join(root, FABRICA_FILE_NAMES.state), signal),
+            read(join(root, FABRICA_FILE_NAMES.daily), signal),
+            read(join(root, FABRICA_FILE_NAMES.report), signal),
+          ])
+        } catch {
+          signal.throwIfAborted()
+          return new Response('fabrica digest failed to read the workspace files', { status: 500 })
+        }
+        // The probe folds its own failures into ok:false; only cancellation
+        // propagates.
+        const rotator = await probe(healthUrl, signal)
+        const todayIso = localDateIso(new Date())
+        // Token totals ride the live session's projection snapshot: absent
+        // when the session is not attached or token-meter is unmounted.
+        const session = request.sessionId === undefined ? undefined : ctx.sessions.get(request.sessionId)
+        const tokens = session === undefined ? undefined : projectionsFor(ctx, session)?.values.tokenUsage
+        const digest: FabricaDigest = {
+          plan: files[0] === undefined ? EMPTY_FABRICA_PLAN : parsePlanProgress(files[0]),
+          state: files[1] === undefined ? EMPTY_FABRICA_STATE : parseStateExcerpt(files[1]),
+          daily: files[2] === undefined ? EMPTY_FABRICA_DAILY : parseDailyDigest(files[2], todayIso),
+          report: files[3] === undefined ? EMPTY_FABRICA_REPORT : parseReportExcerpt(files[3]),
+          ...(tokens === undefined ? {} : { tokens }),
+          rotator,
+        }
+        return new Response(JSON.stringify(digest), { headers: { 'content-type': 'application/json' } })
       },
     },
 

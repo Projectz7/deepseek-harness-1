@@ -54,6 +54,10 @@ export interface RpcErrorDetailsMap {
   'attachment-error': { reason: string }
   'queue-item-not-found': { itemId: MessageId }
   'steer-unavailable': { itemId: MessageId }
+  /** No browser service is mounted in this deployment. */
+  'browser-unavailable': {}
+  /** The CDP attach request failed; the message carries the upstream reason. */
+  'browser-attach-failed': { cdpUrl: string }
   /** A known slash command reported a usage/state error; the message is the command's own text. */
   'command-error': {}
   /** A leading-/ prompt named no registered command; the message names the token. */

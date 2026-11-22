@@ -131,6 +131,9 @@ function scriptedApi(overrides: {
     events: { mux: () => empty<MuxFrame>(), host: () => empty<HostFrame>(), ...overrides.events },
     respond: overrides.respond ?? (() => Promise.resolve({ accepted: false as const, reason: 'not-pending' as const })),
     downloads: { sessionLog: async () => new Response('stub', { status: 404 }) },
+    voice: { tts: async () => new Response('stub', { status: 404 }) },
+    fabrica: { digest: async () => new Response('stub', { status: 404 }) },
+    browser: { getTab: async r => ok(r, null), attachViaCdp: async r => ok(r, { targetId: '', url: '', title: '' }), detach: async r => ok(r, {}) },
   }
 }
 

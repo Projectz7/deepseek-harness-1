@@ -16,8 +16,8 @@ Antes de cada etapa: `git rev-parse HEAD` → salvar hash. Se algo falhar no app
   - Teste: typecheck + suite do runtime client.
   - Reversão: `git reset --hard <hash>`.
 
-- [ ] Etapa 3 — Ativar `ui-browser-tab`: mudar `inject` do client half para o provider cliente; registrar como row opt-in no `cordis.patch.yml` (não boot row — usar `/plugins load`); testar que o boot não quebra.
-  - Teste: `verify-cordis-config` + `test:gui` + rebuild do bundle.
+- [x] Etapa 3 — Ativar `ui-browser-tab`: mudar `inject` do client half para o provider cliente; registrar como row opt-in no `cordis.patch.yml` (não boot row — usar `/plugins load`); testar que o boot não quebra.
+  - Teste: `verify-cordis-config` 136 + `test:gui` (só pré-existentes) + full build green + web boot smoke green — commit `4baadee3bf`.
   - Reversão: `git reset --hard <hash>`.
 
 - [ ] Etapa 4 — Wiring de links do chat: links `http(s)` na mensagem abrem aba no painel (padrão OpenCode: `tabs.open` com permissão, `focus: false` para abas do agente).

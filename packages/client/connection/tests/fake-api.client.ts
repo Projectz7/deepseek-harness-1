@@ -225,6 +225,12 @@ export class FakeApiClient implements IApiClient {
     discoverModels: payload => this.record('llm.discoverModels', payload, Promise.resolve(ok({ models: [] }))),
   }
 
+  readonly browser: IApiClient['browser'] = {
+    getTab: payload => this.record('browser.getTab', payload, Promise.resolve(ok(null))),
+    attachViaCdp: payload => this.record('browser.attachViaCdp', payload, Promise.resolve(ok({ targetId: '', url: '', title: '' }))),
+    detach: payload => this.record('browser.detach', payload, Promise.resolve(ok({}))),
+  }
+
   /** When true, streams never fire onOpen (misbehaving-carrier material for the handshake timeout guard). */
   suppressStreamOpen = false
 

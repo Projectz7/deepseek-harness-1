@@ -58,8 +58,6 @@ export function VoiceControls(props: VoiceControlsProps) {
   const roundsRef = useRef(0)
   const prevRunningRef = useRef(false)
   const spokenRef = useRef('')
-  const fillerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const lastSpokenAtRef = useRef(0)
   const liveRef = useRef({ sendText, t, neural, speakReplies })
   useEffect(() => {
     liveRef.current = { sendText, t, neural, speakReplies }
@@ -88,35 +86,12 @@ export function VoiceControls(props: VoiceControlsProps) {
   }, [clearHold])
 
   const speakDigest = useCallback((text: string, after: () => void): void => {
-    clearFiller()
-    lastSpokenAtRef.current = Date.now()
     setSpeaking(true)
     speak(text, () => {
       setSpeaking(false)
       after()
     }, liveRef.current.neural)
   }, [])
-
-  const clearFiller = useCallback((): void => {
-    const timer = fillerRef.current
-    fillerRef.current = undefined
-    if (timer !== undefined) clearTimeout(timer)
-  }, [])
-
-  const sendWithFiller = useCallback((text: string): void => {
-    clearFiller()
-    lastSpokenAtRef.current = 0
-    fillerRef.current = setTimeout(() => {
-      fillerRef.current = undefined
-      // Only if no assistant line has been spoken yet this turn: the Talker
-      // already answered and we must not talk over it.
-      if (lastSpokenAtRef.current === 0 && voiceOnRef.current && liveRef.current.speakReplies !== 'off') {
-        lastSpokenAtRef.current = Date.now()
-        speak(liveRef.current.t('working'), () => {}, liveRef.current.neural)
-      }
-    }, 1500)
-    liveRef.current.sendText(text)
-  }, [clearFiller])
 
   const setVoiceOnBoth = useCallback((on: boolean): void => {
     voiceOnRef.current = on
@@ -126,7 +101,6 @@ export function VoiceControls(props: VoiceControlsProps) {
       roundsRef.current = 0
     } else {
       clearHold()
-      clearFiller()
       roundsRef.current = 0
       const rec = recRef.current
       recRef.current = null
@@ -144,7 +118,7 @@ export function VoiceControls(props: VoiceControlsProps) {
       setListening(false)
       setSpeaking(false)
     }
-  }, [clearHold, clearFiller])
+  }, [clearHold])
 
   const handleSilence = useCallback((): void => {
     if (!voiceOnRef.current) return
@@ -187,7 +161,7 @@ export function VoiceControls(props: VoiceControlsProps) {
         return
       }
       roundsRef.current = 0
-      sendWithFiller(text)
+      liveRef.current.sendText(text)
     }
     const holdElapsed = (): void => {
       holdRef.current = undefined
@@ -240,7 +214,7 @@ export function VoiceControls(props: VoiceControlsProps) {
       setListening(false)
       handleSilence()
     }
-  }, [stopRecognition, clearHold, speakDigest, handleSilence, sendWithFiller])
+  }, [stopRecognition, clearHold, speakDigest, handleSilence])
 
   // Turn edges drive the loop: mic off while the turn runs; on turn end,
   // speak the fresh digest — or reopen the mic when the digest is muted,
@@ -268,7 +242,6 @@ export function VoiceControls(props: VoiceControlsProps) {
   // Session switch unmounts the row: never leak speech, a hold timer, or an open mic.
   useEffect(() => () => {
     clearHold()
-    clearFiller()
     const rec = recRef.current
     recRef.current = null
     if (rec !== null) {
@@ -282,7 +255,7 @@ export function VoiceControls(props: VoiceControlsProps) {
       }
     }
     stopSpeaking()
-  }, [clearHold, clearFiller])
+  }, [clearHold])
 
   if (!voiceSupported()) {
     return (

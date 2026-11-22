@@ -18,7 +18,6 @@ const COPY: Record<VoiceKey, string> = {
   denied: 'Microfone bloqueado. Libere a permissão e tente de novo.',
   nudge: 'Estou ouvindo. Quer que eu detalhe o resultado, avance para a próxima etapa ou tente outra abordagem?',
   standby: 'Vou ficar em espera. Toque no microfone quando precisar.',
-  working: 'Entendi, vou cuidar disso.',
   neuralTitle: 'Voz neural (gratuita)',
   neuralDescription: 'As falas são sintetizadas pelo serviço gratuito da Edge no host; quando ele falha, a voz do navegador assume automaticamente.',
   neuralOn: 'Voz neural',

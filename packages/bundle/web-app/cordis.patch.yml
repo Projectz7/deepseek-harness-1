@@ -431,6 +431,9 @@
 - id: tool-ralph
   disabled: true
 
+- id: tool-fabrica
+  disabled: true
+
 - id: agent-instructions
   disabled: true
 
@@ -438,6 +441,9 @@
   disabled: true
 
 - id: tool-web
+  disabled: true
+
+- id: tool-generate-image
   disabled: true
 
 - insert:
@@ -458,18 +464,28 @@
 # boot. They no longer load at initialization: the core always opens
 # clean, and the user activates them afterwards via `/plugins load`
 # (isolated: one failing extension reports its own error and the app
-# keeps running). ui-screen-status and ui-browser-tab stay OUT of the
-# roster too: they inject the host-only `screenCapture`/`browser`
-# services, no client-side provider exists, so as boot rows they could
-# only sit pending and fail the web boot. Only the self-contained
-# widgets (ui-screen-picker, ui-voice: slots+locale+framework hooks,
-# browser-native APIs) boot.
+# keeps running). ui-screen-status stays OUT of the roster: it injects
+# the host-only `screenCapture` service, which still has no client-side
+# provider, so as a boot row it could only sit pending and fail the web
+# boot. ui-browser-tab now boots: the client runtime bridges the host
+# `browser` service over RPC (connection.api.browser), so its slot
+# contribution resolves. Only the self-contained widgets (ui-screen-picker,
+# ui-voice: slots+locale+framework hooks, browser-native APIs) boot.
 - insert:
     - id: ui-screen-picker
       name: '@deepseek-ai/dsh-client-ui-screen-picker'
 
     - id: ui-voice
       name: '@deepseek-ai/dsh-client-ui-voice'
+
+    # Browser CDP pane. The host-only `browser` service is bridged into the
+    # client by the runtime's provider (connection.api.browser), so this row
+    # resolves like any other slot widget instead of hanging pending.
+    - id: ui-browser-tab
+      name: '@deepseek-ai/dsh-client-ui-browser-tab'
+
+    - id: ui-fabrica
+      name: '@deepseek-ai/dsh-client-ui-fabrica'
 
 # The preset roster. `config/agent-presets/` ships with the deployment and is
 # read-only (its entries carry `system` trust); `$DSH_HOME/.agent-presets` is

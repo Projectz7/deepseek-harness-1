@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
 // Type-only: pulls the ui-conversation SlotMap merge (the input.right entry).
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { VoiceActions } from './index.ts'
+import type { createSpeakRepliesRowStore } from './settings-store.ts'
 import styles from './VoiceControls.module.css'
 import {
   extractFalaLine,
@@ -11,10 +12,12 @@ import {
   speak,
   stopSpeaking,
   voiceSupported,
+  VOICE_LANG,
   type VoiceRecognition,
 } from './speech.ts'
 
 export type VoiceControlsProps = PropsRuntime<'conversation.input.right'>
+  & PropsStore<ReturnType<typeof createSpeakRepliesRowStore>>
   & InjectFace<VoiceActions>
   & PropsLocale<'voice'>
 
@@ -22,16 +25,27 @@ export type VoiceControlsProps = PropsRuntime<'conversation.input.right'>
 const MAX_SILENCE_ROUNDS = 2
 
 /**
+ * Silence pause before held speech is sent: the engine's own
+ * end-of-utterance never decides the send, so breathing and mid-thought
+ * pauses keep the mic open and continued speech merges into one message.
+ */
+const SEND_HOLD_MS = 5000
+
+/**
  * Voice conversation toggle in the composer tool row. When on, every
  * finished turn speaks its `Fala:` digest (outcome + one question, never
  * reasoning), then the mic opens automatically; heard speech is sent as
- * the next message. Silence gets one spoken nudge with options, then the
- * loop stands by instead of spinning forever.
+ * the next message. The spoken-replies preference ('off' in General
+ * Settings) skips the digest speech while keeping the loop hands-free.
+ * Silence gets one spoken nudge with options, then the loop stands by
+ * instead of spinning forever.
  */
 export function VoiceControls(props: VoiceControlsProps) {
-  const { useSession, sendText, t } = props
+  const { useSession, useStore, sendText, t, useNeuralVoice } = props
   const running = useSession(s => s.running)
   const lastText = useSession(s => lastAssistantText(s.nodes))
+  const neural = useNeuralVoice(s => s.neural)
+  const speakReplies = useStore(state => state.speakReplies)
 
   const [voiceOn, setVoiceOn] = useState(false)
   const [listening, setListening] = useState(false)
@@ -39,16 +53,26 @@ export function VoiceControls(props: VoiceControlsProps) {
 
   const voiceOnRef = useRef(false)
   const recRef = useRef<VoiceRecognition | null>(null)
+  const holdRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const stopRef = useRef(false)
   const roundsRef = useRef(0)
   const prevRunningRef = useRef(false)
   const spokenRef = useRef('')
-  const liveRef = useRef({ sendText, t })
+  const fillerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const lastSpokenAtRef = useRef(0)
+  const liveRef = useRef({ sendText, t, neural, speakReplies })
   useEffect(() => {
-    liveRef.current = { sendText, t }
+    liveRef.current = { sendText, t, neural, speakReplies }
   })
 
+  const clearHold = useCallback((): void => {
+    const timer = holdRef.current
+    holdRef.current = undefined
+    if (timer !== undefined) clearTimeout(timer)
+  }, [])
+
   const stopRecognition = useCallback((): void => {
+    clearHold()
     const rec = recRef.current
     recRef.current = null
     if (rec !== null) {
@@ -61,15 +85,38 @@ export function VoiceControls(props: VoiceControlsProps) {
       }
     }
     setListening(false)
-  }, [])
+  }, [clearHold])
 
   const speakDigest = useCallback((text: string, after: () => void): void => {
+    clearFiller()
+    lastSpokenAtRef.current = Date.now()
     setSpeaking(true)
     speak(text, () => {
       setSpeaking(false)
       after()
-    })
+    }, liveRef.current.neural)
   }, [])
+
+  const clearFiller = useCallback((): void => {
+    const timer = fillerRef.current
+    fillerRef.current = undefined
+    if (timer !== undefined) clearTimeout(timer)
+  }, [])
+
+  const sendWithFiller = useCallback((text: string): void => {
+    clearFiller()
+    lastSpokenAtRef.current = 0
+    fillerRef.current = setTimeout(() => {
+      fillerRef.current = undefined
+      // Only if no assistant line has been spoken yet this turn: the Talker
+      // already answered and we must not talk over it.
+      if (lastSpokenAtRef.current === 0 && voiceOnRef.current && liveRef.current.speakReplies !== 'off') {
+        lastSpokenAtRef.current = Date.now()
+        speak(liveRef.current.t('working'), () => {}, liveRef.current.neural)
+      }
+    }, 1500)
+    liveRef.current.sendText(text)
+  }, [clearFiller])
 
   const setVoiceOnBoth = useCallback((on: boolean): void => {
     voiceOnRef.current = on
@@ -78,6 +125,8 @@ export function VoiceControls(props: VoiceControlsProps) {
       spokenRef.current = ''
       roundsRef.current = 0
     } else {
+      clearHold()
+      clearFiller()
       roundsRef.current = 0
       const rec = recRef.current
       recRef.current = null
@@ -95,7 +144,7 @@ export function VoiceControls(props: VoiceControlsProps) {
       setListening(false)
       setSpeaking(false)
     }
-  }, [])
+  }, [clearHold, clearFiller])
 
   const handleSilence = useCallback((): void => {
     if (!voiceOnRef.current) return
@@ -120,46 +169,69 @@ export function VoiceControls(props: VoiceControlsProps) {
     stopRef.current = false
     setListening(true)
     const rec = new Ctor()
-    rec.lang = 'pt-BR'
-    rec.continuous = false
-    rec.interimResults = false
+    rec.lang = VOICE_LANG
+    // Continuous + interim keep the mic open across pauses; the SEND_HOLD_MS
+    // silence hold — never the engine's own end-of-utterance — decides when
+    // the heard speech is sent, so breathing never cuts a message short.
+    rec.continuous = true
+    rec.interimResults = true
     rec.maxAlternatives = 1
     recRef.current = rec
-    rec.onresult = (event) => {
-      const parts: string[] = []
-      for (let i = 0; i < event.results.length; i++) {
-        const result = event.results[i]
-        if (result?.isFinal === true) parts.push(result[0]?.transcript ?? '')
-      }
-      const transcript = parts.join(' ').trim()
+    let transcript = ''
+    const finishHearing = (): void => {
       recRef.current = null
       setListening(false)
-      if (transcript === '') {
+      const text = transcript.trim()
+      if (text === '') {
         handleSilence()
         return
       }
       roundsRef.current = 0
-      liveRef.current.sendText(transcript)
+      sendWithFiller(text)
+    }
+    const holdElapsed = (): void => {
+      holdRef.current = undefined
+      stopRef.current = true
+      try {
+        rec.stop()
+      } catch {
+        // Races a natural engine end; stopRef covers the trailing onend echo.
+      }
+      finishHearing()
+    }
+    rec.onresult = (event) => {
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i]
+        if (result?.isFinal === true) {
+          const piece = (result[0]?.transcript ?? '').trim()
+          if (piece !== '') transcript += (transcript === '' ? '' : ' ') + piece
+        }
+      }
+      // Any speech activity — final or interim — restarts the hold window.
+      const timer = holdRef.current
+      holdRef.current = setTimeout(holdElapsed, SEND_HOLD_MS)
+      if (timer !== undefined) clearTimeout(timer)
     }
     rec.onerror = (event) => {
-      recRef.current = null
-      setListening(false)
       if (event.error === 'not-allowed' || event.error === 'service-not-allowed' || event.error === 'audio-capture') {
+        clearHold()
+        recRef.current = null
+        setListening(false)
         speakDigest(liveRef.current.t('denied'), () => {
           setVoiceOnBoth(false)
         })
         return
       }
-      handleSilence()
+      clearHold()
+      finishHearing()
     }
     rec.onend = () => {
       if (stopRef.current) {
         stopRef.current = false
         return
       }
-      recRef.current = null
-      setListening(false)
-      handleSilence()
+      clearHold()
+      finishHearing()
     }
     try {
       rec.start()
@@ -168,10 +240,11 @@ export function VoiceControls(props: VoiceControlsProps) {
       setListening(false)
       handleSilence()
     }
-  }, [stopRecognition, speakDigest, handleSilence])
+  }, [stopRecognition, clearHold, speakDigest, handleSilence, sendWithFiller])
 
   // Turn edges drive the loop: mic off while the turn runs; on turn end,
-  // speak the fresh digest (or open the mic when there is nothing to say).
+  // speak the fresh digest — or reopen the mic when the digest is muted,
+  // stale, or absent.
   useEffect(() => {
     const was = prevRunningRef.current
     prevRunningRef.current = running
@@ -182,7 +255,7 @@ export function VoiceControls(props: VoiceControlsProps) {
     if (!was) return
     if (!voiceOnRef.current) return
     const fala = extractFalaLine(lastText)
-    if (fala === undefined || fala === spokenRef.current) {
+    if (liveRef.current.speakReplies === 'off' || fala === undefined || fala === spokenRef.current) {
       startListening()
       return
     }
@@ -192,8 +265,10 @@ export function VoiceControls(props: VoiceControlsProps) {
     })
   }, [running, lastText, voiceOn, stopRecognition, speakDigest, startListening])
 
-  // Session switch unmounts the row: never leak speech or an open mic.
+  // Session switch unmounts the row: never leak speech, a hold timer, or an open mic.
   useEffect(() => () => {
+    clearHold()
+    clearFiller()
     const rec = recRef.current
     recRef.current = null
     if (rec !== null) {
@@ -207,7 +282,7 @@ export function VoiceControls(props: VoiceControlsProps) {
       }
     }
     stopSpeaking()
-  }, [])
+  }, [clearHold, clearFiller])
 
   if (!voiceSupported()) {
     return (

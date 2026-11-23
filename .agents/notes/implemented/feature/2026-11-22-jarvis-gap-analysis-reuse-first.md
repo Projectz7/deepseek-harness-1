@@ -65,17 +65,18 @@ The owner wants a Jarvis-class assistant: real-time voice conversation while dee
 |---|------|--------|--------|
 | 1 | Talker/Thinker | DONE — persona delegates to continuable subagent, relays report, cancels on stop | 6682e96dc5 |
 | 2 | Filler + cancelamento por voz | DONE — contextual ack replaces the fixed filler; `para/chega` cancels via barge-in + `interrupt_agent` | a6dfb13110, d282b1826c |
-| 3 | Painel de browser na conversa | **NOT DONE** — `ui-browser-tab` is functional but stays out of the shipped roster: it injects the host-only `browser` service. Activating it needs a client-side provider exposing `attachViaCdp` through the Host RPC (the OpenCode pattern). Registering it as a boot row as-is fails the web boot — deliberately not attempted. |
+| 3 | Painel de browser na conversa | DONE — host `browser.*` RPC domain, client browser face over RPC, `ui-browser-tab` boot row, and chat http(s) links opening in the attached CDP tab | f7dff93b05, abf77621c5, 4baadee3bf, c9543713e8 |
 | 4 | Barge-in real | DONE — short-lived pt-BR recognizer watches for stop phrases while the digest speaks | d282b1826c |
 | 5 | Visão companheira multimodal | DONE (prompt level) — desktop-app focus via screen_capture + VLM structured analysis + region zoom | ae2cf3194e |
 | 6 | Testes de navegação | DONE (contract level) — first tool-browser suite pins site_explorer actions/scaffold explore report | ae2cf3194e |
 
-### Remaining work for item 3
+### How item 3 was delivered
 
-1. Add a Host RPC method that proxies `browser.attachViaCdp(url)` / `getTab()` / `detach()` to the client (mirroring how other host-only services are bridged).
-2. Add a client-side provider registering that RPC face under the `browser` key so `ui-browser-tab`'s `inject = ['slots','locale','browser']` resolves.
-3. Add `ui-browser-tab` as an opt-in client row (not a boot row) and wire chat `http(s)` links to `tabs.open`, following OpenCode's permission-first contract (deny per operation, untrusted page content, explicit tab IDs).
-4. Re-run `verify-cordis-config`, client bundle, and the web replay snapshots.
+1. `browser.getTab` / `attachViaCdp` / `detach` / `navigate` added to the Host RPC domain (contract + zod schemas + carrier + `IApiClient`), backed by the host `BrowserService` (Playwright/CDP stays on the host).
+2. `provideClientBrowser` in the client runtime binds `connection.api.browser` into the client fiber as `ctx.get('browser')`, so the widget resolves without importing the host service.
+3. `ui-browser-tab` registered as a normal boot row; the patch comment now records that the bridge exists.
+4. A document-level click listener in the widget claims only absolute http(s) anchors from chat (unmodified clicks) and calls `browser.navigate`; every other click keeps native behavior. Four jsdom specs pin the contract.
+5. Full build green, verify-cordis-config 136, apiproxy 416/416, web boot smoke green (only the pre-existing svg assertion fails).
 
 ## Decision
 

@@ -21,6 +21,8 @@ export interface ClientBrowser {
   attachViaCdp(url: string): Promise<ClientBrowserTab>
   detach(): void
   getCdpUrl(): string | null
+  /** Navigate the attached CDP tab to an absolute http(s) URL. */
+  navigate(url: string): Promise<ClientBrowserTab>
 }
 
 /**
@@ -43,6 +45,12 @@ export function createClientBrowser(api: IApiClient): ClientBrowser {
       if (!response.result.ok) throw new Error(response.result.error.message)
       tab = response.result.value
       cdpUrl = url
+      return tab
+    },
+    async navigate(url: string): Promise<ClientBrowserTab> {
+      const response = await api.browser.navigate({ url })
+      if (!response.result.ok) throw new Error(response.result.error.message)
+      tab = response.result.value
       return tab
     },
     detach(): void {

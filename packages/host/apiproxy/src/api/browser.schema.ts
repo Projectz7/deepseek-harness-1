@@ -33,3 +33,15 @@ export const browserDetachRequestSchema = z.object({}) satisfies z.ZodType<Wire<
 
 /** browser.detach response value (empty object literal). */
 export const browserDetachValueSchema = z.object({}) satisfies z.ZodType<Wire<ResponseValue<'browser.detach'>>>
+
+/** browser.navigate request payload: absolute http(s) URL. */
+export const browserNavigateRequestSchema = z.object({
+  url: z.string().url().refine(u => u.startsWith('http://') || u.startsWith('https://'), 'only absolute http(s) URLs'),
+}) satisfies z.ZodType<Wire<RequestPayload<'browser.navigate'>>>
+
+/** browser.navigate response value: the resulting tab handle. */
+export const browserNavigateValueSchema = z.object({
+  targetId: z.string(),
+  url: z.string(),
+  title: z.string(),
+}) satisfies z.ZodType<Wire<ResponseValue<'browser.navigate'>>>

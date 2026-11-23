@@ -78,6 +78,7 @@ export interface RpcMethodMap {
   'browser.getTab': BrowserApi['getTab']
   'browser.attachViaCdp': BrowserApi['attachViaCdp']
   'browser.detach': BrowserApi['detach']
+  'browser.navigate': BrowserApi['navigate']
 }
 
 /** Business request payload of method K (reaches through the RpcRequest narrow form to payload). */

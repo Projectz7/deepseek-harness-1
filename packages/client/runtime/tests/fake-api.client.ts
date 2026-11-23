@@ -281,6 +281,7 @@ export class FakeApiClient implements IApiClient {
   readonly browser: IApiClient['browser'] = {
     getTab: payload => this.record('browser.getTab', payload, Promise.resolve(ok(null))),
     attachViaCdp: payload => this.record('browser.attachViaCdp', payload, Promise.resolve(ok({ targetId: '', url: '', title: '' }))),
+    navigate: payload => this.record('browser.navigate', payload, Promise.resolve(ok({ targetId: '', url: '', title: '' }))),
     detach: payload => this.record('browser.detach', payload, Promise.resolve(ok({}))),
   }
 

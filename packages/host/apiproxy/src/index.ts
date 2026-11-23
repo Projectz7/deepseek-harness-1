@@ -138,12 +138,14 @@ export class ApiProxyService extends Service implements ApiProxy {
         const browser = ctx.get('browser') as {
           getTab(): { targetId: string; url: string; title: string } | null
           attachViaCdp(url: string): Promise<{ targetId: string; url: string; title: string }>
+          navigate(url: string): Promise<{ targetId: string; url: string; title: string }>
           detach(): void
         } | undefined
         return browser === undefined ? {} : {
           browser: {
             getTab: () => browser.getTab(),
             attachViaCdp: (url: string) => browser.attachViaCdp(url),
+            navigate: (url: string) => browser.navigate(url),
             detach: () => browser.detach(),
           },
         }

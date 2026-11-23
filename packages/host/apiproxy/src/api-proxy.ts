@@ -621,6 +621,7 @@ export interface ApiProxyDefaults {
   browser?: {
     getTab(): { targetId: string; url: string; title: string } | null
     attachViaCdp(url: string): Promise<{ targetId: string; url: string; title: string }>
+    navigate(url: string): Promise<{ targetId: string; url: string; title: string }>
     detach(): void
   }
   /**
@@ -3417,6 +3418,19 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
             message: error instanceof Error ? error.message : String(error),
             details: { cdpUrl: request.payload.cdpUrl },
           })
+        }
+      },
+
+      async navigate(request, _signal) {
+        const browser = defaults.browser
+        if (browser === undefined) {
+          return err(request, { code: 'browser-unavailable', message: 'browser service is not mounted in this deployment', details: {} })
+        }
+        try {
+          const tab = await browser.navigate(request.payload.url)
+          return ok(request, tab)
+        } catch (error: unknown) {
+          return err(request, { code: 'browser-attach-failed', message: error instanceof Error ? error.message : String(error), details: { cdpUrl: request.payload.url } })
         }
       },
 

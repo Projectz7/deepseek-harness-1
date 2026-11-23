@@ -36,4 +36,11 @@ export interface BrowserApi {
    * Forget the attached tab handle and CDP endpoint. Empty response value.
    */
   detach(request: RpcRequest<{}>): Promise<RpcResponse<{}>>
+
+  /**
+   * Navigate the attached tab to a URL (or attach the first CDP page when no
+   * tab is attached yet). Used when the owner clicks an http(s) link in chat.
+   * @param request - the absolute http(s) URL to open.
+   */
+  navigate(request: RpcRequest<{ url: string }>, signal: AbortSignal): Promise<RpcResponse<BrowserTabHandle>>
 }

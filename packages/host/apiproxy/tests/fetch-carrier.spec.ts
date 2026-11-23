@@ -307,6 +307,7 @@ function fakeApi(overrides: Partial<{ muxFrames: MuxFrame[]; hostFrames: HostFra
     browser: {
       async getTab(r) { return { rpcId: r.rpcId, result: { ok: true, value: null } } },
       async attachViaCdp(r) { return { rpcId: r.rpcId, result: { ok: true, value: { targetId: '', url: '', title: '' } } } },
+      async navigate(r) { return { rpcId: r.rpcId, result: { ok: true, value: { targetId: '', url: '', title: '' } } } },
       async detach(r) { return { rpcId: r.rpcId, result: { ok: true, value: {} } } },
     },
   }

@@ -21,6 +21,8 @@ interface BrowserTabInjected {
   cdpUrl: string | null
   onAttach: (url: string) => Promise<BrowserTabHandle>
   onDetach: () => void
+  /** Open an http(s) link from chat in the attached CDP tab. */
+  onOpenLink: (url: string) => Promise<void>
 }
 
 export const apply = (ctx: ClientContext): void => {
@@ -37,6 +39,7 @@ export const apply = (ctx: ClientContext): void => {
       cdpUrl: browser.getCdpUrl(),
       onAttach: (url: string) => browser.attachViaCdp(url),
       onDetach: () => browser.detach(),
+      onOpenLink: async (url: string) => { await browser.navigate(url) },
     }),
   }, BrowserTab))
 }

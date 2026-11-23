@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { clsx } from 'clsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
 import type { BrowserTabHandle } from '@deepseek-ai/dsh-browser'
@@ -13,12 +13,35 @@ export interface BrowserTabProps {
   onAttach: (cdpUrl: string) => Promise<BrowserTabHandle>
   /** Callback to detach */
   onDetach: () => void
+  /** Open an http(s) link from chat in the attached CDP tab. */
+  onOpenLink: (url: string) => Promise<void>
 }
 
-export function BrowserTab({ tab, cdpUrl, onAttach, onDetach, t }: BrowserTabProps & PropsLocale<'browser'>) {
+export function BrowserTab({ tab, cdpUrl, onAttach, onDetach, onOpenLink, t }: BrowserTabProps & PropsLocale<'browser'>) {
   const [inputUrl, setInputUrl] = useState('')
   const [connecting, setConnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Chat links open in the attached CDP tab when the pane is connected.
+  // Only absolute http(s) links are claimed; every other click keeps its
+  // native behavior. The document body is the delegation root because the
+  // assistant markdown renders anchors deep in the message tree.
+  useEffect(() => {
+    if (tab === null || cdpUrl === null) return
+    const onClick = (event: MouseEvent): void => {
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+      const target = event.target
+      if (!(target instanceof Element)) return
+      const anchor = target.closest('a[href^="http://"], a[href^="https://"]')
+      if (anchor === null) return
+      const url = anchor.getAttribute('href')
+      if (url === null || url === '') return
+      event.preventDefault()
+      void onOpenLink(url).catch(() => { /* navigation failure stays in the pane */ })
+    }
+    document.addEventListener('click', onClick)
+    return () => document.removeEventListener('click', onClick)
+  }, [tab, cdpUrl, onOpenLink])
 
   const handleAttach = useCallback(async () => {
     if (!inputUrl.trim()) return

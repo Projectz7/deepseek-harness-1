@@ -3100,6 +3100,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
     browser: {
       getTab: r => Promise.resolve(ok(r, null)),
       attachViaCdp: r => Promise.resolve(ok(r, { targetId: '', url: '', title: '' })),
+      navigate: r => Promise.resolve(ok(r, { targetId: '', url: '', title: '' })),
       detach: r => Promise.resolve(ok(r, {})),
     },
   }
@@ -3244,6 +3245,7 @@ export class FixtureApiClient extends AbstractApiClient {
       case 'browser.getTab': return this.api.browser.getTab(request)
       case 'browser.attachViaCdp': return this.api.browser.attachViaCdp(request, signal)
       case 'browser.detach': return this.api.browser.detach(request)
+      case 'browser.navigate': return this.api.browser.navigate(request, signal)
       case 'llm.discoverModels': return this.api.llm.discoverModels(request, signal)
       default: throw new Error(`fixture: unhandled RPC method ${String(method)}`)
     }

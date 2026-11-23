@@ -76,6 +76,7 @@ import {
   browserGetTabRequestSchema,
   browserAttachViaCdpRequestSchema,
   browserDetachRequestSchema,
+  browserNavigateRequestSchema,
 } from '../api/browser.schema.ts'
 
 /**
@@ -150,6 +151,7 @@ const UNARY_ROUTES: UnaryRoutes = {
   'browser.getTab': { schema: browserGetTabRequestSchema, invoke: (api, r) => api.browser.getTab(r) },
   'browser.attachViaCdp': { schema: browserAttachViaCdpRequestSchema, invoke: (api, r, signal) => api.browser.attachViaCdp(r, signal) },
   'browser.detach': { schema: browserDetachRequestSchema, invoke: (api, r) => api.browser.detach(r) },
+  'browser.navigate': { schema: browserNavigateRequestSchema, invoke: (api, r, signal) => api.browser.navigate(r, signal) },
 }
 
 /** Route lookup that narrows an arbitrary path segment to a map key (single cast point for the string→key refinement). */

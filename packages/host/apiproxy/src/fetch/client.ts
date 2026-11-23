@@ -62,7 +62,7 @@ import {
 } from '../api/credentials.schema.ts'
 import { llmDiscoverModelsValueSchema, llmModelsValueSchema, llmProvidersValueSchema } from '../api/llm.schema.ts'
 import {
-  browserGetTabValueSchema, browserAttachViaCdpValueSchema, browserDetachValueSchema,
+  browserGetTabValueSchema, browserAttachViaCdpValueSchema, browserDetachValueSchema, browserNavigateValueSchema,
 } from '../api/browser.schema.ts'
 import {
   subagentHistoryValueSchema,
@@ -169,6 +169,7 @@ export interface IApiClient {
     getTab(payload: RequestPayload<'browser.getTab'>, signal?: AbortSignal): Promise<RpcResponse<ResponseValue<'browser.getTab'>>>
     attachViaCdp(payload: RequestPayload<'browser.attachViaCdp'>, signal?: AbortSignal): Promise<RpcResponse<ResponseValue<'browser.attachViaCdp'>>>
     detach(payload: RequestPayload<'browser.detach'>, signal?: AbortSignal): Promise<RpcResponse<ResponseValue<'browser.detach'>>>
+    navigate(payload: RequestPayload<'browser.navigate'>, signal?: AbortSignal): Promise<RpcResponse<ResponseValue<'browser.navigate'>>>
   }
   /** client-response passthrough (rpcId is a backfill of the server-request's id — never minted here). */
   respond(message: ClientResponse, signal?: AbortSignal): Promise<RpcReceipt>
@@ -234,6 +235,7 @@ const UNARY_VALUE_SCHEMAS: { [K in keyof RpcMethodMap]: z.ZodType<Wire<ResponseV
   'browser.getTab': browserGetTabValueSchema,
   'browser.attachViaCdp': browserAttachViaCdpValueSchema,
   'browser.detach': browserDetachValueSchema,
+  'browser.navigate': browserNavigateValueSchema,
 }
 
 /** Default timeout for bounded unary calls (rpc-compare 2026-07-19: a hung host must not leave callers pending forever). */
@@ -516,6 +518,7 @@ export abstract class AbstractApiClient implements IApiClient {
     getTab: (payload, signal) => this.callUnary('browser.getTab', payload, signal),
     attachViaCdp: (payload, signal) => this.callUnary('browser.attachViaCdp', payload, signal),
     detach: (payload, signal) => this.callUnary('browser.detach', payload, signal),
+    navigate: (payload, signal) => this.callUnary('browser.navigate', payload, signal),
   }
 
   readonly events: IApiClient['events'] = {

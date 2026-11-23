@@ -3,22 +3,27 @@
  * tab; every other click keeps its native behavior. */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import '../src/client/index.ts' // brings the `browser` locale namespace augmentation
 import { BrowserTab } from '../src/client/BrowserTab.tsx'
+import type { BrowserTabHandle } from '@deepseek-ai/dsh-browser'
+
+type FullProps = React.ComponentProps<typeof BrowserTab>
 
 const COPY = {
   tab: 'Tab', connect: 'Connect', detach: 'Detach',
   hint: 'Paste CDP URL', connecting: 'Connecting...',
 } as const
 
-const t = ((key: keyof typeof COPY) => COPY[key]) as never
+const t = ((key: keyof typeof COPY) => COPY[key]) as FullProps['t']
 
-function handle(over: { tab?: unknown; cdpUrl?: string | null } = {}) {
+function handle(over: { tab?: BrowserTabHandle | null; cdpUrl?: string | null } = {}): FullProps {
   return {
-    tab: over.tab === undefined ? { targetId: 't1', url: 'https://a.example', title: 'A' } as never : over.tab as never,
+    t,
+    tab: over.tab === undefined ? { targetId: 't1', url: 'https://a.example', title: 'A' } : over.tab,
     cdpUrl: over.cdpUrl === undefined ? 'http://localhost:9222' : over.cdpUrl,
-    onAttach: vi.fn(async () => ({ targetId: 't1', url: '', title: '' })) as never,
-    onDetach: vi.fn() as never,
-    onOpenLink: vi.fn(async () => {}) as never,
+    onAttach: vi.fn(async () => ({ targetId: 't1', url: '', title: '' })),
+    onDetach: vi.fn(),
+    onOpenLink: vi.fn(async () => {}),
   }
 }
 

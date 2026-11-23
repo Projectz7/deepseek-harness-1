@@ -20,11 +20,11 @@ Antes de cada etapa: `git rev-parse HEAD` → salvar hash. Se algo falhar no app
   - Teste: `verify-cordis-config` 136 + `test:gui` (só pré-existentes) + full build green + web boot smoke green — commit `4baadee3bf`.
   - Reversão: `git reset --hard <hash>`.
 
-- [ ] Etapa 4 — Wiring de links do chat: links `http(s)` na mensagem abrem aba no painel (padrão OpenCode: `tabs.open` com permissão, `focus: false` para abas do agente).
+- [x] Etapa 4 — Wiring de links do chat: links `http(s)` na mensagem abrem aba no painel (padrão OpenCode: `tabs.open` com permissão, `focus: false` para abas do agente).
   - Teste: suite do ui-conversation + snapshot replay.
   - Reversão: `git reset --hard <hash>`.
 
-- [ ] Etapa 5 — Validação final: `pnpm run build` completo, `test:web` replay, commit.
+- [x] Etapa 5 — Validação final: `pnpm run build` completo, `test:web` replay, commit.
 
 ## Regras
 

@@ -78,6 +78,10 @@ The owner wants a Jarvis-class assistant: real-time voice conversation while dee
 4. A document-level click listener in the widget claims only absolute http(s) anchors from chat (unmodified clicks) and calls `browser.navigate`; every other click keeps native behavior. Four jsdom specs pin the contract.
 5. Full build green, verify-cordis-config 136, apiproxy 416/416, web boot smoke green (only the pre-existing svg assertion fails).
 
+## Deferred by decision
+
+The real-time WS `/v1/realtime` gateway (NVIDIA's OpenAI-Realtime-compatible transport) was listed as a conditional step — needed only if barge-in proved impossible with browser SpeechRecognition. Barge-in was delivered with a short-lived second recognizer watching for pt-BR stop phrases, so the gateway is not required. Revisit if the owner wants full-duplex streaming audio (speech and listening simultaneously) rather than the current turn-based loop with interruption.
+
 ## Decision
 
 Prefer adapting NVIDIA's **Frontend/Backend agent pattern** and OpenCode's **permission-first browser tool contract** over inventing new protocols. DSH already supplies the seams (subagent continuable, tool-browser CDP, client slots, settings, credentials); the work is composition + prompts + one UI surface, not a rewrite.

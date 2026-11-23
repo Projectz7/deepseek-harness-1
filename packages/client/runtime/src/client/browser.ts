@@ -34,9 +34,8 @@ export interface ClientBrowser {
 export function createClientBrowser(api: IApiClient): ClientBrowser {
   let tab: ClientBrowserTab | null = null
   let cdpUrl: string | null = null
-  void api.browser.getTab({}).then((response) => {
-    if (response.result.ok) tab = response.result.value
-  })
+  // No boot-time RPC: a deployment that does not mount the browser domain
+  // must still open cleanly. The tab is discovered when the owner attaches.
   return {
     getTab: () => tab,
     getCdpUrl: () => cdpUrl,

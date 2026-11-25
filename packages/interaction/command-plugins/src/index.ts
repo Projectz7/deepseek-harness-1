@@ -15,7 +15,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { homedir } from 'node:os'
-import type { Context, Plugin } from '@deepseek-ai/cordis'
+import type { Context, Fiber, Plugin } from '@deepseek-ai/cordis'
 import type { CommandInvocation, CommandResult } from '@deepseek-ai/dsh-commands'
 import type { ToolGuard } from '@deepseek-ai/dsh-tools'
 
@@ -328,8 +328,11 @@ const EXTENSIONS: Record<string, ExtensionDef> = {
 const EXTENSION_GROUPS: Record<string, readonly string[]> = {
   tela: ['screen-capture', 'tool-screen'],
   navegador: ['browser', 'tool-browser'],
+  // Legacy gated lease path. Kept loadable for existing deployments; the
+  // active desktop controller is `machine_input` in tool-screen (user32), so
+  // Jarvis no longer mounts this competing extension.
   desktop: ['tool-desktop-control'],
-  jarvis: ['screen-capture', 'tool-screen', 'browser', 'tool-browser', 'tool-desktop-control'],
+  jarvis: ['screen-capture', 'tool-screen', 'browser', 'tool-browser'],
 }
 
 /** Model-tool names accepted as load targets, mapped to extension ids. */
@@ -337,11 +340,6 @@ const TOOL_TO_EXTENSION: Record<string, string> = {
   screen_capture: 'tool-screen',
   site_explorer: 'tool-browser',
   desktop_control: 'tool-desktop-control',
-}
-
-/** Live extension fibers, by extension id. Owned by the loader closure. */
-interface LoadedFiber {
-  dispose(): void
 }
 
 /** First line of an error, so one broken extension never floods the chat. */
@@ -364,7 +362,7 @@ interface ExtensionLoader {
  * @param disabled - live disabled-tool set; loading auto-enables its tools.
  */
 function createExtensionLoader(ctx: Context, disabled: Set<string>): ExtensionLoader {
-  const fibers = new Map<string, LoadedFiber>()
+  const fibers = new Map<string, Fiber>()
   const inflight = new Map<string, Promise<boolean>>()
 
   async function loadOne(id: string, lines: string[]): Promise<boolean> {
@@ -581,7 +579,7 @@ export function apply(ctx: Context): void {
   //    Jarvis senses afterwards (never at boot). Fire-and-forget with its own
   //    catch: a failure is logged, the session keeps running.
   ctx.on('session/created', (session) => {
-    if (session?.header?.agentPreset !== 'super-autonomous') return
+    if (session.header.agentPreset !== 'super-autonomous') return
     const senses = EXTENSION_GROUPS.jarvis
     if (senses === undefined) return
     void loader.load(senses).then(

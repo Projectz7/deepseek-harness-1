@@ -65,7 +65,13 @@ import * as ToolSubagent from '@deepseek-ai/dsh-tool-subagent'
 import * as ToolWeb from '@deepseek-ai/dsh-tool-web'
 import VmWorkflowEngine from '@deepseek-ai/dsh-workflow-worker-thread'
 import * as ToolRalph from '@deepseek-ai/dsh-tool-ralph'
+import * as ToolFabrica from '@deepseek-ai/dsh-tool-fabrica'
 import * as ToolWorkflow from '@deepseek-ai/dsh-tool-workflow'
+import BrowserService from '@deepseek-ai/dsh-browser'
+import * as ToolBrowser from '@deepseek-ai/dsh-tool-browser'
+import ScreenCaptureService from '@deepseek-ai/dsh-screen-capture'
+import * as ToolScreen from '@deepseek-ai/dsh-tool-screen'
+import * as ToolDesktopControl from '@deepseek-ai/dsh-tool-desktop-control'
 import { githubSlug } from './verify-md-links.ts'
 
 /** Attachment seam marker that makes the attachments-conditional `read_image` schema harvestable. */
@@ -357,6 +363,59 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-fabrica',
+    dir: 'tool-fabrica',
+    source: 'packages/workflow/tool-fabrica/src/index.ts',
+    requires: ['ctx.tools', 'ctx.workflowEngine', 'ctx.subagents', 'ctx.systemPrompt', 'a calling Agent (exec.agent parents every fresh cycle)'],
+    writes: ['tool/call', 'tool/result', 'workflow and child session events during execution'],
+    async mount(ctx) {
+      await ctx.plugin(SubagentRuntime)
+      registerCatalogSubagentProvider(ctx, 'mock')
+      await ctx.plugin(VmWorkflowEngine, { provider: 'mock' })
+      await ctx.plugin(ToolFabrica, { subagentProvider: 'mock' })
+    },
+    note:
+      'A fixed foreground workflow starts one fresh structured worker per factory cycle over the persisted FABRICA-PLANO/ESTADO/RELATORIO files; the model selects only the directive and an optional cycle cap.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-browser',
+    dir: 'tool-browser',
+    source: 'packages/browser/tool-browser/src/index.ts',
+    requires: ['ctx.tools', 'ctx.browser'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(BrowserService)
+      await ctx.plugin(ToolBrowser)
+    },
+    note:
+      'site_explorer acts on the tab the user attached through the picker; without an attached tab or CDP endpoint it returns a scaffold string instead of changing the schema.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-screen',
+    dir: 'tool-screen',
+    source: 'packages/screen/tool-screen/src/index.ts',
+    requires: ['ctx.tools', 'ctx.screenCapture'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ScreenCaptureService)
+      await ctx.plugin(ToolScreen)
+    },
+    note:
+      'screen_capture reports on the tab/window handle the user picked; without a selected handle it returns a scaffold string instead of changing the schema.',
+  },
+  {
+    pkg: '@deepseek-ai/dsh-tool-desktop-control',
+    dir: 'tool-desktop-control',
+    source: 'packages/desktop/tool-desktop-control/src/index.ts',
+    requires: ['ctx.tools'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(ToolDesktopControl)
+    },
+    note:
+      'desktop_control drives the Windows desktop through the lease-gated user32/SendInput bridge; the owner grants a short-lived lease before any input is dispatched.',
   },
   {
     pkg: '@deepseek-ai/dsh-tool-goal',

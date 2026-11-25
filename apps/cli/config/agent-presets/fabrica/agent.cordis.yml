@@ -234,5 +234,7 @@
       name: '@deepseek-ai/dsh-tool-screen'
       disabled: !!js process.platform !== 'win32'
 
-# tool-generate-image: row removida — o pacote @deepseek-ai/dsh-tool-generate-image
-# ainda nao existe; volta quando a capability `generation` for implementada.
+# Image generation: capability mounted host-side by the base bundle
+# (generation + generation-pollinations); this row mounts the model tool.
+- id: tool-generate-image
+  name: '@deepseek-ai/dsh-tool-generate-image'

@@ -178,3 +178,7 @@
   config:
     fetch: false
     searchTimeoutMs: 60000
+
+# Image generation (host capability from the base bundle).
+- id: tool-generate-image
+  name: '@deepseek-ai/dsh-tool-generate-image'

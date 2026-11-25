@@ -300,7 +300,7 @@ export function toFetchHandler(api: ApiProxy): { fetch: typeof fetch } {
         if (!parsed.success) {
           return new Response('missing or invalid workspaceId query parameter', { status: 400 })
         }
-        const response = await api.fabrica.digest(parsed.data, req.signal)
+        const response = await api.fabrica.status(parsed.data, req.signal)
         if (req.method === 'GET') return response
         await response.body?.cancel()
         return new Response(null, { status: response.status, headers: response.headers })

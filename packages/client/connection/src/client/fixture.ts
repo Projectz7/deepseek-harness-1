@@ -3093,9 +3093,9 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
       tts: () => Promise.resolve(new Response('fixture mode does not serve speech synthesis', { status: 404 })),
     },
     // Same contract-satisfaction stub: fixture mode has no workspace factory
-    // files, so the Fábrica widget's digest GET never dispatches here.
+    // files, so the Fábrica IA status GET never dispatches here.
     fabrica: {
-      digest: () => Promise.resolve(new Response('fixture mode does not serve the fabrica digest', { status: 404 })),
+      status: () => Promise.resolve(new Response('fixture mode does not serve Fábrica IA status', { status: 404 })),
     },
     browser: {
       getTab: r => Promise.resolve(ok(r, null)),

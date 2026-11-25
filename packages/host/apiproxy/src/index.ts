@@ -69,7 +69,7 @@ export interface Config {
   voiceTts?: boolean
   /**
    * The model-key rotator's read-only health endpoint the Fábrica widget
-   * digest probes; relocate it when the rotator does not listen on the
+   * status probes; relocate it when the rotator does not listen on the
    * pinned local port.
    * @default http://127.0.0.1:3082/health
    */

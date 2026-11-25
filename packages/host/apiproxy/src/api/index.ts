@@ -40,7 +40,7 @@ export interface ApiProxy {
   downloads: DownloadsApi
   /** Host-only speech-synthesis surface (GET, no wire envelope); absent from IApiClient. */
   voice: VoiceApi
-  /** Host-only factory-state digest (GET, no wire envelope); absent from IApiClient. */
+  /** Host-only Fábrica IA status (GET, no wire envelope); absent from IApiClient. */
   fabrica: FabricaApi
   /**
    * Response entry for server requests; not a domain method.
@@ -74,7 +74,7 @@ export type { DownloadsApi } from './downloads.ts'
 export type { VoiceApi } from './voice.ts'
 export type { BrowserApi, BrowserTabHandle } from './browser.ts'
 export type {
-  FabricaApi, FabricaDailySection, FabricaDigest, FabricaPlanSection, FabricaReportSection,
+  FabricaApi, FabricaDailySection, FabricaIAStatus, FabricaPlanSection, FabricaReportSection,
   FabricaRotatorHealth, FabricaStateSection, FabricaTokenTotals,
 } from './fabrica.ts'
 export type { ApprovalResponsePayload } from './approvals.ts'

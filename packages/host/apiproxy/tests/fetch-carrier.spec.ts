@@ -300,7 +300,7 @@ function fakeApi(overrides: Partial<{ muxFrames: MuxFrame[]; hostFrames: HostFra
       },
     },
     fabrica: {
-      async digest() {
+      async status() {
         return new Response('stub', { status: 404 })
       },
     },

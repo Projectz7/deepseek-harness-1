@@ -113,11 +113,11 @@ import { canOpenNativePath, openNativePath, openNativeTextFile } from './native-
 import { resolveNeuralVoice, synthesizeNeuralSpeech } from './voice-tts.ts'
 import {
   DEFAULT_FABRICA_ROTATOR_HEALTH_URL, EMPTY_FABRICA_DAILY, EMPTY_FABRICA_PLAN, EMPTY_FABRICA_REPORT,
-  EMPTY_FABRICA_STATE, FABRICA_FILE_NAMES, localDateIso, parseDailyDigest, parsePlanProgress,
+  EMPTY_FABRICA_STATE, FABRICA_FILE_NAMES, localDateIso, parseDailySteps, parsePlanProgress,
   parseReportExcerpt, parseStateExcerpt, probeFabricaRotator, readFabricaFile,
-} from './fabrica-digest.ts'
-import type { FabricaDigest } from './api/fabrica.ts'
-// Type-only: merges the tokenUsage projection key the fabrica digest reads.
+} from './fabrica-ia.ts'
+import type { FabricaIAStatus } from './api/fabrica.ts'
+// Type-only: merges the tokenUsage projection key the Fábrica IA status reads.
 import type {} from '@deepseek-ai/dsh-token-meter'
 
 /** Page size when history is called without maxMessages. */
@@ -625,18 +625,18 @@ export interface ApiProxyDefaults {
     detach(): void
   }
   /**
-   * One Fábrica workspace file read; injectable for digest tests. Absent,
+   * One Fábrica workspace file read; injectable for status tests. Absent,
    * the fixed FABRICA-*.md names are read directly under the registered
    * workspace root.
    */
-  readFabricaFile?: import('./fabrica-digest.ts').FabricaFileReader
+  readFabricaFile?: import('./fabrica-ia.ts').FabricaFileReader
   /**
-   * Rotator health probe; injectable for digest tests. Absent, the pinned
+   * Rotator health probe; injectable for status tests. Absent, the pinned
    * local health endpoint is probed directly.
    */
-  probeFabricaRotator?: import('./fabrica-digest.ts').FabricaRotatorProbe
+  probeFabricaRotator?: import('./fabrica-ia.ts').FabricaRotatorProbe
   /**
-   * The rotator's read-only health endpoint the fabrica digest probes;
+   * The rotator's read-only health endpoint the Fábrica IA status probes;
    * defaults to the pinned local key rotator.
    */
   fabricaRotatorHealthUrl?: string
@@ -3715,7 +3715,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
     },
 
     fabrica: {
-      async digest(request, signal) {
+      async status(request, signal) {
         const workspace = ctx.workspaceRegistry.get(request.workspaceId)
         if (workspace === undefined) {
           return new Response('workspace not found', { status: 404 })
@@ -3737,7 +3737,7 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
           ])
         } catch {
           signal.throwIfAborted()
-          return new Response('fabrica digest failed to read the workspace files', { status: 500 })
+          return new Response('fabrica IA failed to read the workspace files', { status: 500 })
         }
         // The probe folds its own failures into ok:false; only cancellation
         // propagates.
@@ -3747,15 +3747,15 @@ export function createApiProxy(ctx: Context, defaults: ApiProxyDefaults): ApiPro
         // when the session is not attached or token-meter is unmounted.
         const session = request.sessionId === undefined ? undefined : ctx.sessions.get(request.sessionId)
         const tokens = session === undefined ? undefined : projectionsFor(ctx, session)?.values.tokenUsage
-        const digest: FabricaDigest = {
+        const status: FabricaIAStatus = {
           plan: files[0] === undefined ? EMPTY_FABRICA_PLAN : parsePlanProgress(files[0]),
           state: files[1] === undefined ? EMPTY_FABRICA_STATE : parseStateExcerpt(files[1]),
-          daily: files[2] === undefined ? EMPTY_FABRICA_DAILY : parseDailyDigest(files[2], todayIso),
+          daily: files[2] === undefined ? EMPTY_FABRICA_DAILY : parseDailySteps(files[2], todayIso),
           report: files[3] === undefined ? EMPTY_FABRICA_REPORT : parseReportExcerpt(files[3]),
           ...(tokens === undefined ? {} : { tokens }),
           rotator,
         }
-        return new Response(JSON.stringify(digest), { headers: { 'content-type': 'application/json' } })
+        return new Response(JSON.stringify(status), { headers: { 'content-type': 'application/json' } })
       },
     },
 

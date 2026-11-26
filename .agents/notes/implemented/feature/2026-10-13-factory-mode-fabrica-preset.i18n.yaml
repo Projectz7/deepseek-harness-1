@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-10-13-factory-mode-fabrica-preset.md
+2026-10-13-factory-mode-fabrica-preset.md: 32b17c8e67ff7c3de8c1ce4b08e747ee4b109353
+2026-10-13-factory-mode-fabrica-preset.zh.md: 592334520a4bf89d0e6bcb7aeac3514ddc9257ff

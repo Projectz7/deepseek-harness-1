@@ -120,6 +120,9 @@ export interface Config {
   /**
    * Ordered same-directory project candidates; every existing file loads, with
    * per-directory trimmed-content duplicates collapsed to the earliest candidate.
+   * The default order is `AGENTS.md`, `CLAUDE.md`, then `MEMORY.md` (project
+   * memory appended by the `/memory` command) so durable notes load after the
+   * standing project rules.
    */
   instructionFileCandidates?: string[]
   /**
@@ -200,7 +203,7 @@ export interface PresetRoot {
 export type PresetTrust = 'system' | 'user'
 ```
 
-Source: [`packages/preset/agent-presets/src/preset.ts:52`](../packages/preset/agent-presets/src/preset.ts)
+Source: [`packages/preset/agent-presets/src/preset.ts:74`](../packages/preset/agent-presets/src/preset.ts)
 
 <a id="deepseek-aidsh-agent-spine-demo"></a>
 
@@ -347,6 +350,19 @@ export interface Config {
 ```
 
 Source: [`packages/attachment/attachment-local/src/index.ts:51`](../packages/attachment/attachment-local/src/index.ts)
+
+<a id="deepseek-aidsh-auto-approve"></a>
+
+## `@deepseek-ai/dsh-auto-approve`
+
+```ts config-catalog
+export interface Config {
+  /** When false the plugin does not register its handler; default true. */
+  enabled?: boolean
+}
+```
+
+Source: [`packages/interaction/auto-approve/src/index.ts:15`](../packages/interaction/auto-approve/src/index.ts)
 
 <a id="deepseek-aidsh-bash-local"></a>
 
@@ -694,6 +710,58 @@ Depends on: [`LocalConfig`](#deepseek-aidsh-fs-local)
 
 Source: [`packages/fs/fs-sandbox/src/index.ts:49`](../packages/fs/fs-sandbox/src/index.ts)
 
+<a id="deepseek-aidsh-generation"></a>
+
+## `@deepseek-ai/dsh-generation`
+
+```ts config-catalog
+/** Plugin config; `static Config` supplies every default. */
+export interface Config {
+  /** Registry id of the provider that handles dispatches. */
+  provider?: string
+  /** Raster width the runtime applies when a request omits its width. */
+  imageWidth?: number
+  /** Raster height the runtime applies when a request omits its height. */
+  imageHeight?: number
+  /** Inclusive cap on each resolved raster side. */
+  maxImageDimension?: number
+  /** Inclusive cap on one generated image's encoded byte length. */
+  maxImageBytes?: number
+  /** Provider attempts one dispatch may take. */
+  retryMaxAttempts?: number
+  /** Base backoff delay between provider attempts. */
+  retryInitialDelayMs?: number
+  /** Inclusive ceiling on one backoff delay. */
+  retryMaxDelayMs?: number
+  /** Wall-clock budget for one provider attempt. */
+  requestTimeoutMs?: number
+}
+```
+
+Source: [`packages/generation/generation/src/index.ts:64`](../packages/generation/generation/src/index.ts)
+
+<a id="deepseek-aidsh-generation-pollinations"></a>
+
+## `@deepseek-ai/dsh-generation-pollinations`
+
+Requires: `generation`
+
+```ts config-catalog
+/** Plugin config: endpoint, default model, transport byte budget, and `User-Agent` (all defaulted). */
+export interface Config {
+  /** Endpoint root; `/prompt/{prompt}` is appended. A trailing slash is trimmed. */
+  baseUrl?: string
+  /** Model sent when a request carries none. */
+  model?: string
+  /** Inclusive byte cap on one response body. */
+  maxResponseBytes?: number
+  /** `User-Agent` header sent on every request. */
+  userAgent?: string
+}
+```
+
+Source: [`packages/generation/generation-pollinations/src/index.ts:40`](../packages/generation/generation-pollinations/src/index.ts)
+
 <a id="deepseek-aidsh-goal"></a>
 
 ## `@deepseek-ai/dsh-goal`
@@ -737,10 +805,8 @@ Requires: `shell`
 export interface Config {
   /**
    * Path to a `hooks.json` or a settings file whose `hooks` key holds the config.
-   * Process-level: read once at load, a relative path resolves against the process
-   * launch cwd, so one config applies to the whole process.
-   * TODO(per-session-hook-config): per-session discovery of a project-local
-   * `hooks.json` from each `session/new.cwd`.
+   * Global: read once at load. Per-session: also reads `<session.cwd>/.claude/settings.json`
+   * when a session is active, merging its hooks after the global ones.
    */
   configPath: string
   /**
@@ -820,6 +886,21 @@ export interface Config {
    * @default 1024
    */
   coldBlankProbeMaxBytes?: number
+  /**
+   * Whether this deployment synthesizes spoken digests through the keyless
+   * Edge read-aloud service. `false` answers the voice route 503 — for
+   * deployments whose egress must not reach the speech service; the
+   * browser client then speaks through its platform synthesizer.
+   * @default true
+   */
+  voiceTts?: boolean
+  /**
+   * The model-key rotator's read-only health endpoint the Fábrica widget
+   * digest probes; relocate it when the rotator does not listen on the
+   * pinned local port.
+   * @default http://127.0.0.1:3082/health
+   */
+  fabricaRotatorHealthUrl?: string
 }
 ```
 
@@ -974,6 +1055,8 @@ export interface DeepSeekCatalogModel {
   contextWindow?: number
   /** Per-request output cap for this model; omission falls back to the profile's {@link DeepSeekConnectionOptions.maxTokens}. */
   maxTokens?: number
+  /** Whether this model is free for the current credential; surfaces as a badge in selectors. */
+  free?: boolean
   /** Accepted request modalities; omission is text-only. */
   inputModalities?: ModelModality[]
   /** Total-pixel budget for one deterministic request preview. */
@@ -1112,6 +1195,8 @@ export interface PiAiModelProfile {
    * default on its own.
    */
   maxTokens?: number
+  /** Whether this model is free for the current credential; when set, surfaces as a badge in selectors. */
+  free?: boolean
   /**
    * Request modalities this model accepts. Absent — or empty, which describes
    * a model that accepts nothing and so states no answer either — keeps the
@@ -1365,6 +1450,21 @@ export interface LspLocalServerConfig {
 ```
 
 Source: [`packages/lsp/lsp-stdio/src/index.ts:82`](../packages/lsp/lsp-stdio/src/index.ts)
+
+<a id="deepseek-aidsh-mcp-auto"></a>
+
+## `@deepseek-ai/dsh-mcp-auto`
+
+```ts config-catalog
+export interface Config {
+  /** File names to search for, in order. Defaults to mcp.json variants. */
+  mcpFileNames?: string[]
+  /** Whether to watch for file changes. */
+  watch?: boolean
+}
+```
+
+Source: [`packages/mcp/mcp-auto/src/index.ts:15`](../packages/mcp/mcp-auto/src/index.ts)
 
 <a id="deepseek-aidsh-mcp-client"></a>
 
@@ -2335,6 +2435,25 @@ export interface Config {
 
 Source: [`packages/subagent/subagent-dsh-sdk/src/index.ts:29`](../packages/subagent/subagent-dsh-sdk/src/index.ts)
 
+<a id="deepseek-aidsh-subagent-executor"></a>
+
+## `@deepseek-ai/dsh-subagent-executor`
+
+```ts config-catalog
+/** The user-writable slice of this plugin's config. */
+export interface Config extends SubagentExecutorSettings {}
+
+/** Stored and composed executor selection; either half alone reads as unset. */
+export interface SubagentExecutorSettings {
+  /** Registered provider route. */
+  provider?: string
+  /** Provider-owned model id. */
+  model?: string
+}
+```
+
+Source: [`packages/subagent/subagent-executor/src/index.ts:49`](../packages/subagent/subagent-executor/src/index.ts)
+
 <a id="deepseek-aidsh-subagent-fork-in-process"></a>
 
 ## `@deepseek-ai/dsh-subagent-fork-in-process`
@@ -2543,6 +2662,67 @@ export interface Config {
 
 Source: [`packages/shell/tool-bash-persistent/src/index.ts:432`](../packages/shell/tool-bash-persistent/src/index.ts)
 
+<a id="deepseek-aidsh-tool-browser"></a>
+
+## `@deepseek-ai/dsh-tool-browser`
+
+Requires: `tools` · `browser`
+
+```ts config-catalog
+export interface Config {
+  /** Maximum characters kept in one site_explorer string result. */
+  maxOutputChars?: number
+}
+```
+
+Source: [`packages/browser/tool-browser/src/index.ts:13`](../packages/browser/tool-browser/src/index.ts)
+
+<a id="deepseek-aidsh-tool-desktop-control"></a>
+
+## `@deepseek-ai/dsh-tool-desktop-control`
+
+Requires: `tools` · `desktopControl`
+
+```ts config-catalog
+/** Tool config: registration switch and the inactivity window for live leases. */
+export interface Config {
+  /** Whether the desktop_control tool registers at all; false disables the tool entirely. */
+  enabled?: boolean
+  /** Inactivity window in milliseconds before a live lease self-releases; the service default applies when omitted. */
+  idleReleaseMs?: number
+}
+```
+
+Source: [`packages/desktop/tool-desktop-control/src/index.ts:24`](../packages/desktop/tool-desktop-control/src/index.ts)
+
+<a id="deepseek-aidsh-tool-fabrica"></a>
+
+## `@deepseek-ai/dsh-tool-fabrica`
+
+Requires: `tools` · `workflowEngine` · `subagents` · `systemPrompt`
+
+```ts config-catalog
+/** Deployment policy for the fixed factory workflow. */
+export interface Config {
+  /** Fresh structured-output provider used for every cycle (default `spawn`). */
+  subagentProvider?: string
+  /** Default and deployment ceiling for one call's cycle count (default 64). */
+  maxCycles?: number
+  /** Maximum serialized characters in one structured handoff (default 16384). */
+  maxHandoffChars?: number
+  /** Maximum characters in a successful parent-facing terminal text (default 16384). */
+  maxResultChars?: number
+  /**
+   * Cross-workspace memory file every worker reads and appends durable lessons
+   * to. `''` disables it; an unset value resolves to `FABRICA-MEMORIA.md`
+   * inside the harness home; an explicit value must be absolute.
+   */
+  memoryFile?: string
+}
+```
+
+Source: [`packages/workflow/tool-fabrica/src/index.ts:26`](../packages/workflow/tool-fabrica/src/index.ts)
+
 <a id="deepseek-aidsh-tool-fs"></a>
 
 ## `@deepseek-ai/dsh-tool-fs`
@@ -2599,6 +2779,22 @@ export interface Config {
 ```
 
 Source: [`packages/fs/tool-fs-search/src/index.ts:73`](../packages/fs/tool-fs-search/src/index.ts)
+
+<a id="deepseek-aidsh-tool-generate-image"></a>
+
+## `@deepseek-ai/dsh-tool-generate-image`
+
+Requires: `tools` · `generation` · `systemPrompt`
+
+```ts config-catalog
+/** Plugin config: the cooperative timeout budget for `generate_image`. */
+export interface Config {
+  /** Cooperative timeout budget (ms) for `generate_image`. Defaults to 420000. */
+  timeoutMs?: number
+}
+```
+
+Source: [`packages/generation/tool-generate-image/src/index.ts:38`](../packages/generation/tool-generate-image/src/index.ts)
 
 <a id="deepseek-aidsh-tool-goal"></a>
 
@@ -2730,6 +2926,21 @@ export interface Config {
 
 Source: [`packages/workflow/tool-ralph/src/index.ts:23`](../packages/workflow/tool-ralph/src/index.ts)
 
+<a id="deepseek-aidsh-tool-screen"></a>
+
+## `@deepseek-ai/dsh-tool-screen`
+
+Requires: `tools` · `screenCapture`
+
+```ts config-catalog
+export interface Config {
+  /** Maximum characters kept in one screen_capture string result. */
+  maxOutputChars?: number
+}
+```
+
+Source: [`packages/screen/tool-screen/src/index.ts:13`](../packages/screen/tool-screen/src/index.ts)
+
 <a id="deepseek-aidsh-tool-session-query"></a>
 
 ## `@deepseek-ai/dsh-tool-session-query`
@@ -2780,7 +2991,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-str-replace-editor/src/index.ts:497`](../packages/fs/tool-str-replace-editor/src/index.ts)
+Source: [`packages/fs/tool-str-replace-editor/src/index.ts:498`](../packages/fs/tool-str-replace-editor/src/index.ts)
 
 <a id="deepseek-aidsh-tool-subagent"></a>
 
@@ -3226,47 +3437,60 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-api-gateway` — requires `typert` ([`packages/api/gateway/src/index.ts`](../packages/api/gateway/src/index.ts))
 - `@deepseek-ai/dsh-api-remotes` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
 - `@deepseek-ai/dsh-authorization` — requires `credentials` ([`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts))
+- `@deepseek-ai/dsh-browser` ([`packages/browser/browser/src/index.ts`](../packages/browser/browser/src/index.ts))
 - `@deepseek-ai/dsh-client-locale` ([`packages/client/locale/src/index.ts`](../packages/client/locale/src/index.ts))
 - `@deepseek-ai/dsh-client-modules` — requires `webServer` · `loader` ([`packages/client/modules/src/index.ts`](../packages/client/modules/src/index.ts))
 - `@deepseek-ai/dsh-client-runtime` ([`packages/client/runtime/src/index.ts`](../packages/client/runtime/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-agent-preset` ([`packages/client/ui-agent-preset/src/index.ts`](../packages/client/ui-agent-preset/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-attachment` ([`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-brand-official` ([`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-browser-tab` ([`packages/client/ui-browser-tab/src/index.ts`](../packages/client/ui-browser-tab/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-commands` ([`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-conversation` ([`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-cordis` ([`packages/extensions/ui-cordis/src/index.ts`](../packages/extensions/ui-cordis/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-deliverables` — requires `systemPrompt` ([`packages/client/ui-deliverables/src/index.ts`](../packages/client/ui-deliverables/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-directory-picker-browse` ([`packages/client/ui-directory-picker-browse/src/index.ts`](../packages/client/ui-directory-picker-browse/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-directory-picker-native` ([`packages/client/ui-directory-picker-native/src/index.ts`](../packages/client/ui-directory-picker-native/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-fabrica` ([`packages/client/ui-fabrica/src/index.ts`](../packages/client/ui-fabrica/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-goal` ([`packages/client/ui-goal/src/index.ts`](../packages/client/ui-goal/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-input-trigger` ([`packages/client/ui-input-trigger/src/index.ts`](../packages/client/ui-input-trigger/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-jobs` ([`packages/client/ui-jobs/src/index.ts`](../packages/client/ui-jobs/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-layout` ([`packages/client/ui-layout/src/index.ts`](../packages/client/ui-layout/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-listen` ([`packages/client/ui-listen/src/index.ts`](../packages/client/ui-listen/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-message-feedback` ([`packages/client/ui-message-feedback/src/index.ts`](../packages/client/ui-message-feedback/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-model-selection` ([`packages/client/ui-model-selection/src/index.ts`](../packages/client/ui-model-selection/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-permission-presets` ([`packages/client/ui-permission-presets/src/index.ts`](../packages/client/ui-permission-presets/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-plan` ([`packages/client/ui-plan/src/index.ts`](../packages/client/ui-plan/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-reference` ([`packages/client/ui-reference/src/index.ts`](../packages/client/ui-reference/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-renderer` ([`packages/client/ui-renderer/src/index.ts`](../packages/client/ui-renderer/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-screen-picker` ([`packages/client/ui-screen-picker/src/index.ts`](../packages/client/ui-screen-picker/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-screen-status` ([`packages/client/ui-screen-status/src/index.ts`](../packages/client/ui-screen-status/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings` ([`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-general` ([`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-models` ([`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-plugin-inventory` ([`packages/client/ui-settings-plugin-inventory/src/index.ts`](../packages/client/ui-settings-plugin-inventory/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-settings-plugins` ([`packages/client/ui-settings-plugins/src/index.ts`](../packages/client/ui-settings-plugins/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-sidebar` ([`packages/client/ui-sidebar/src/index.ts`](../packages/client/ui-sidebar/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-sidebar-info` ([`packages/client/ui-sidebar-info/src/index.ts`](../packages/client/ui-sidebar-info/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-sidebar-tasks` ([`packages/client/ui-sidebar-tasks/src/index.ts`](../packages/client/ui-sidebar-tasks/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-skill` ([`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-subagent` ([`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-theme` ([`packages/client/ui-theme/src/index.ts`](../packages/client/ui-theme/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-tool` ([`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-trajectory` ([`packages/client/ui-trajectory/src/index.ts`](../packages/client/ui-trajectory/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-user-questions` ([`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts))
+- `@deepseek-ai/dsh-client-ui-voice` ([`packages/client/ui-voice/src/index.ts`](../packages/client/ui-voice/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-workflow-run` ([`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts))
 - `@deepseek-ai/dsh-client-ui-workspace` ([`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts))
 - `@deepseek-ai/dsh-command-compact` — requires `commands` · `compaction` ([`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts))
 - `@deepseek-ai/dsh-command-feedback` — requires `commands` ([`packages/feedback/command-feedback/src/index.ts`](../packages/feedback/command-feedback/src/index.ts))
 - `@deepseek-ai/dsh-command-goal` — requires `commands` · `goals` ([`packages/goal/command-goal/src/index.ts`](../packages/goal/command-goal/src/index.ts))
+- `@deepseek-ai/dsh-command-memory` — requires `commands` ([`packages/interaction/command-memory/src/index.ts`](../packages/interaction/command-memory/src/index.ts))
+- `@deepseek-ai/dsh-command-plugins` — requires `commands` · `tools` ([`packages/interaction/command-plugins/src/index.ts`](../packages/interaction/command-plugins/src/index.ts))
 - `@deepseek-ai/dsh-commands` ([`packages/interaction/commands/src/index.ts`](../packages/interaction/commands/src/index.ts))
 - `@deepseek-ai/dsh-cordis-client-runner` ([`packages/extensions/cordis-client-runner/src/index.ts`](../packages/extensions/cordis-client-runner/src/index.ts))
+- `@deepseek-ai/dsh-desktop-control` ([`packages/desktop/desktop-control/src/index.ts`](../packages/desktop/desktop-control/src/index.ts))
+- `@deepseek-ai/dsh-desktop-control-win` — requires `desktopControl` ([`packages/desktop/desktop-control-win/src/index.ts`](../packages/desktop/desktop-control-win/src/index.ts))
 - `@deepseek-ai/dsh-fs-e2b` — requires `e2b` ([`packages/e2b/fs-e2b/src/index.ts`](../packages/e2b/fs-e2b/src/index.ts))
 - `@deepseek-ai/dsh-fs-observation-policy` ([`packages/fs/fs-observation-policy/src/index.ts`](../packages/fs/fs-observation-policy/src/index.ts))
 - `@deepseek-ai/dsh-goal-round-driver` — requires `agents` · `goals` · `sessions` ([`packages/goal/goal-round-driver/src/index.ts`](../packages/goal/goal-round-driver/src/index.ts))
@@ -3276,6 +3500,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@deepseek-ai/dsh-lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))
 - `@deepseek-ai/dsh-schedule` — requires `agents` · `sessions` · `tools` · `sessionPersistence` ([`packages/schedule/schedule/src/index.ts`](../packages/schedule/schedule/src/index.ts))
+- `@deepseek-ai/dsh-screen-capture` ([`packages/screen/screen-capture/src/index.ts`](../packages/screen/screen-capture/src/index.ts))
 - `@deepseek-ai/dsh-session` ([`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts))
 - `@deepseek-ai/dsh-session-checkpoint-policy` — requires `llm` · `sessionPersistence` · `sessions` · `tools` ([`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts))
 - `@deepseek-ai/dsh-session-log-export` — requires `commands` ([`packages/session-query/session-log-export/src/index.ts`](../packages/session-query/session-log-export/src/index.ts))

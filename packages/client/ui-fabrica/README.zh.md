@@ -4,7 +4,7 @@
 
 Fábrica 部件：右缘侧标签页加浮动面板，读取 Fábrica IA 工作区状态。一个 `shell.overlay` 注册（ui-layout 声明该 slot；标签页与任何其他 overlay 占位者并列组合），基于 `inject: ['slots', 'locale']`，状态保存在组件局部 state 中——重挂载后不留任何状态。面板回答当前周期（计划进度与下一步）、运行状态摘录、今日已完成的步骤、最新的报告与日志行、所附会话的 token 总量，以及密钥 rotator 健康状态。
 
-摘要是单个 `GET /api/fabrica?workspaceId=<recent>&sessionId=<current>`，由 Host apiproxy 回答：折叠工作区根下的四个固定 `FABRICA-*.md` 文件，在会话附上时搭载该会话的 `tokenUsage` 投影，并以两秒超时探测 rotator 的只读 `/health` 端点。部件在打开和点击 "Atualizar" 时拉取；每个在途请求由一个 AbortController 拥有，关闭或卸载时由清理逻辑丢弃。组合关系由[工厂模式 Agent Note](../../../.agents/notes/implemented/feature/2026-10-13-factory-mode-fabrica-preset.md) 拥有。
+摘要是单个 `GET /api/fabrica?workspaceId=<recent>&sessionId=<current>`，由 Host apiproxy 回答：折叠工作区根下的四个固定 `FABRICA-*.md` 文件，在会话附上时搭载该会话的 `tokenUsage` 投影，并以两秒超时探测 rotator 的只读 `/health` 端点。部件在打开和点击 "Atualizar" 时拉取；每个在途请求由一个 AbortController 拥有，关闭或卸载时由清理逻辑丢弃。组合关系由[工厂模式 Agent Note](../../../.agents/notes/implemented/feature/2026-10-13-factory-mode-fabrica-preset.zh.md) 拥有。
 
 ## 模型体验
 

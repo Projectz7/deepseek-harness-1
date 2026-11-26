@@ -3,4 +3,4 @@
 # after editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/client/ui-fabrica/README.md
 README.md: a26adbe0b0099b40cae62f5dad98c7e7ef3b953b
-README.zh.md: d716f4ffd22788f4cddd42baaf17474213520edd
+README.zh.md: 84e54452e71f0ddb975e7e67b67e4ac34de0ee41

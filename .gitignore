@@ -1,4 +1,4 @@
-CLAUDE.local.md
+﻿CLAUDE.local.md
 .env
 node_modules/
 lib/
@@ -39,3 +39,13 @@ apps/web/dist/
 worktrees/
 .agents/worktrees/
 .typert-*/
+
+
+
+# Secret key pools (never commit)
+z-fora-do-github/*-keys*.json
+z-fora-do-github/temp-keys.json
+z-fora-do-github/*-real.json
+infra/*-keys*.json
+infra/temp-keys.json
+infra/*-real.json

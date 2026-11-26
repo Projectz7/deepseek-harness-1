@@ -66,6 +66,12 @@
         provider: deepseek-official
         model: deepseek-v4-flash
 
+    # The brain background delegations run on; absent config means the
+    # deployment composes no default and delegations inherit the calling
+    # agent's route (the user layer in settings.yaml is the picker's home).
+    - id: subagent-executor
+      name: '@deepseek-ai/dsh-subagent-executor'
+
     - id: jobs
       name: '@deepseek-ai/dsh-jobs-local'
 
@@ -105,6 +111,20 @@
     # provider requests and authorized history reads.
     - id: attachment-local
       name: '@deepseek-ai/dsh-attachment-local'
+
+    # Media generation seam: the Service Definition, the keyless default image
+    # provider, and the model-facing consumer that answers with the generated
+    # image as an attachment. All three carry their defaults in package Config
+    # schemas; presets remount the tool row per agent while these services stay
+    # host-plane shared state (the Web overlay disables the tool row below).
+    - id: generation
+      name: '@deepseek-ai/dsh-generation'
+
+    - id: generation-pollinations
+      name: '@deepseek-ai/dsh-generation-pollinations'
+
+    - id: tool-generate-image
+      name: '@deepseek-ai/dsh-tool-generate-image'
 
     # Full-text session search is opt-in. `openAt: never` keeps
     # ctx.sessionQuery mounted — exact reads, titles, and lineage traces
@@ -383,6 +403,17 @@
       config:
         subagentProvider: spawn
         maxRounds: 64
+
+    # Factory cycles over a build-time-fixed script: one fresh worker per cycle
+    # toward a one-time directive, persisting FABRICA-PLANO/ESTADO/RELATORIO in
+    # the workspace root. Mounted like Ralph (presets layer their own copies in
+    # isolated realms) and bounded tighter because a cycle is heavier than a
+    # round: it runs a plan step plus its verifications.
+    - id: tool-fabrica
+      name: '@deepseek-ai/dsh-tool-fabrica'
+      config:
+        subagentProvider: spawn
+        maxCycles: 64
 
     - id: tool-str-replace-editor
       name: '@deepseek-ai/dsh-tool-str-replace-editor'

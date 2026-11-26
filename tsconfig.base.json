@@ -151,7 +151,8 @@
         "./packages/test-support/*/src/invariant.ts",
         "./packages/screen/*/src/invariant.ts",
         "./packages/desktop/*/src/invariant.ts",
-        "./packages/browser/*/src/invariant.ts"
+        "./packages/browser/*/src/invariant.ts",
+        "./packages/generation/*/src/invariant.ts"
       ],
       // host/client package names prefix the group dir (dsh-client-<dir>), so
       // the generic dsh-*/invariant list above cannot map them; strip the
@@ -235,6 +236,7 @@
       "@deepseek-ai/dsh-client-ui-settings-models": ["./packages/client/ui-settings-models/src"],
       "@deepseek-ai/dsh-client-ui-settings-plugin-inventory": ["./packages/client/ui-settings-plugin-inventory/src"],
       "@deepseek-ai/dsh-client-ui-voice": ["./packages/client/ui-voice/src"],
+      "@deepseek-ai/dsh-client-ui-fabrica": ["./packages/client/ui-fabrica/src"],
       "@deepseek-ai/dsh-client-ui-screen-picker": ["./packages/client/ui-screen-picker/src"],
       "@deepseek-ai/dsh-client-ui-browser-tab": ["./packages/client/ui-browser-tab/src"],
       "@deepseek-ai/dsh-client-ui-screen-status": ["./packages/client/ui-screen-status/src"],
@@ -298,7 +300,8 @@
         "./packages/client/*/src",
         "./packages/screen/*/src",
         "./packages/desktop/*/src",
-        "./packages/browser/*/src"
+        "./packages/browser/*/src",
+        "./packages/generation/*/src"
       ]
     }
   }

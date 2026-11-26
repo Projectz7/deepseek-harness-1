@@ -1,2 +1,2 @@
 - tree "Search results":
-  - 'treeitem "{{workspace}} {{workspace}} ## Navigation Summary - alpha nav - beta nav ``` echo WATERFALL ```"'
+  - 'treeitem "dsh-web-e2e-ws-AkfOuA dsh-web-e2e-ws-AkfOuA ## Navigation Summary - alpha nav - beta nav ``` echo WATERFALL ```"'

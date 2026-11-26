@@ -248,6 +248,61 @@ interface DelegationRunRequest {
   readonly run_in_background?: boolean
 }
 
+/** The call's explicit brain naming, when the user dictated one for this delegation. */
+interface DelegationRouteRequest {
+  readonly provider?: string
+  readonly model?: string
+}
+
+/** The model-agnostic half of the route resolution: named pair or nothing. */
+function namedRouteArgs(args: DelegationRouteRequest): { provider: string; model: string } | undefined {
+  const { provider, model } = args
+  if (provider === undefined && model === undefined) return undefined
+  // AgentOptions cannot carry a partial route, and guessing the missing half
+  // against the catalog would dispatch on an invented route: half a pair is a
+  // caller error the model can fix on its next turn.
+  if (provider === undefined || model === undefined) {
+    throw new Error(
+      'subagent: a model override must name both the provider route and the model id — '
+      + 'pass both exactly as the model catalog lists them, or omit both to use the configured executor brain',
+    )
+  }
+  return { provider, model }
+}
+
+/**
+ * Resolve the child's model override for one delegation.
+ *
+ * Precedence, most explicit first: the call's own provider/model pair (the
+ * user naming a brain for this work), else the composition's
+ * {@link Config.agentOptions}, else the deployment's `subagent-executor`
+ * selection. When none names a brain the child inherits its parent's route
+ * (resolveChildAgentOptions). The named pair is route-validated when an llm
+ * registry is composed, so an unknown route fails this dispatch with the
+ * catalog's own message instead of dying inside the child's first request.
+ * @param ctx - the plugin context, for the optional llm and executor services.
+ * @param config - the instance's composition config.
+ * @param args - the model's call arguments.
+ * @returns the child's AgentOptions override, or undefined for inheritance.
+ */
+async function resolveDelegationRoute(
+  ctx: Context,
+  config: Config,
+  args: DelegationRouteRequest,
+): Promise<AgentOptions | undefined> {
+  const named = namedRouteArgs(args)
+  if (named !== undefined) {
+    const llm = ctx.get('llm')
+    if (llm === undefined) return named
+    const resolved = await llm.resolveCallConfig(named)
+    return { provider: resolved.provider, model: resolved.model }
+  }
+  if (config.agentOptions !== undefined) return config.agentOptions
+  const executor = ctx.get('subagentExecutor')?.currentSelection()
+  if (executor === undefined) return undefined
+  return { provider: executor.provider, model: executor.model }
+}
+
 interface DelegationRunSpec {
   readonly runInBackground: boolean
 }
@@ -312,7 +367,8 @@ export function apply(ctx: Context, config: Config): void {
         ? continuable
           ? ' This tool runs in the background by default, immediately returns a durable subagent id, and keeps the child conversation available for later turns. When that run settles, the runtime sends the parent a notice containing its outcome and any final assistant message; `send_message` starts a later turn in the same child conversation. Set `run_in_background: false` only when your next action depends on receiving the result.'
           : ' This call waits for the result by default. Set `run_in_background: true` to return a job id; collect with `job_output` and stop with `job_kill`.'
-        : ' This call waits for the subagent and returns its result.'),
+        : ' This call waits for the subagent and returns its result.')
+        + ' Pass `provider` and `model` together to run this delegation on a specific model — use this when the user names which AI should do the work; omit both to use the configured executor brain.',
       parameters: {
         description: {
           type: 'string',
@@ -323,6 +379,14 @@ export function apply(ctx: Context, config: Config): void {
           type: 'string',
           required: true,
           description: wording.promptDescription,
+        },
+        provider: {
+          type: 'string' as const,
+          description: 'Provider route id (e.g. nvidia) when this delegation must run on a specific model the user named. Pass together with `model`, exactly as the model catalog lists them; omit both to use the configured executor brain.',
+        },
+        model: {
+          type: 'string' as const,
+          description: 'Model id (e.g. z-ai/glm-5.3) for the same purpose: pass together with `provider`, exactly as the model catalog lists them; omit both to use the configured executor brain.',
         },
         ...backgroundEnabled ? {
           run_in_background: {
@@ -383,11 +447,12 @@ export function apply(ctx: Context, config: Config): void {
         }
 
         const maxDepth = typeof config.maxDepth === 'number' ? config.maxDepth : undefined
+        const agentOptions = await resolveDelegationRoute(ctx, config, args)
         const request = {
           label: args.description,
           prompt: [{ type: 'text', text: args.prompt }] as ContentBlock[],
           parent,
-          ...config.agentOptions !== undefined ? { agentOptions: config.agentOptions } : {},
+          ...agentOptions !== undefined ? { agentOptions } : {},
           ...config.persona !== undefined ? { persona: config.persona } : {},
           ...config.toolFilter !== undefined ? { toolFilter: config.toolFilter } : {},
           ...maxDepth !== undefined ? { maxDepth } : {},

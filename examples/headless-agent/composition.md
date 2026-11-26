@@ -50,6 +50,8 @@ flowchart LR
   cfg --> plugin_headless_tool_workflow
   plugin_headless_tool_ralph["tool-ralph<br/>@deepseek-ai/dsh-tool-ralph"]
   cfg --> plugin_headless_tool_ralph
+  plugin_headless_tool_fabrica["tool-fabrica<br/>@deepseek-ai/dsh-tool-fabrica"]
+  cfg --> plugin_headless_tool_fabrica
   plugin_headless_tool_todo["tool-todo<br/>@deepseek-ai/dsh-tool-todo"]
   cfg --> plugin_headless_tool_todo
   plugin_headless_fs_local["fs-local<br/>@deepseek-ai/dsh-fs-local"]
@@ -83,6 +85,7 @@ flowchart LR
 | `workflow-worker-thread` | `@deepseek-ai/dsh-workflow-worker-thread` |
 | `tool-workflow` | `@deepseek-ai/dsh-tool-workflow` |
 | `tool-ralph` | `@deepseek-ai/dsh-tool-ralph` |
+| `tool-fabrica` | `@deepseek-ai/dsh-tool-fabrica` |
 | `tool-todo` | `@deepseek-ai/dsh-tool-todo` |
 | `fs-local` | `@deepseek-ai/dsh-fs-local` |
 | `fs-observation-policy` | `@deepseek-ai/dsh-fs-observation-policy` |

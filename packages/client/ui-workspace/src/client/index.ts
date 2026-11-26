@@ -15,6 +15,7 @@ import type { ClientContext } from '@deepseek-ai/dsh-client-runtime/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from './contract/slots.ts'
 import { createWorkspaceViewStore } from './stores.ts'
+import { registerNovoCommand } from './novo.ts'
 import { WorkspaceBrowser } from './WorkspaceBrowser.tsx'
 import { WorkspacePicker } from './WorkspacePicker.tsx'
 import { en, zh, type WorkspaceKey } from './locales.ts'
@@ -55,6 +56,9 @@ export function apply(ctx: ClientContext): void {
   const connection = ctx.get('connection') as ConnectionHandle
   const hostDescription = connection.hostDescription
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workspace: dictionaries')
+  // Registration-time text (the command row and popup copy) reads through the
+  // bound translate, so a locale change reaches the next pass.
+  const t = ctx.locale.bind(NS)
 
   const searchSessions: WorkspaceBrowserInjected['searchSessions'] = async (query, signal) => {
     const result = await ctx.sessions.search(query, signal)
@@ -129,4 +133,14 @@ export function apply(ctx: ClientContext): void {
     },
     WorkspacePicker,
   ))
+
+  // `/novo`: clean-restart the current conversation without leaving its
+  // workspace. A navigation act, so it rides the client command surface —
+  // and only where that surface is composed at all.
+  ctx.inject(['commandUi'], (scope: ClientContext) => {
+    scope.effect(
+      () => registerNovoCommand(scope, { sessions: scope.sessions, workspaces: scope.workspaces }, t),
+      'ui-workspace: /novo command',
+    )
+  })
 }

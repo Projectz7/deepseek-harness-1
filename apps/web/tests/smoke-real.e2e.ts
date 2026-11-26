@@ -29,10 +29,14 @@ import { REPO_ROOT, connectFreshWorkspace, newEnglishPage, probeFreePort, requir
 
 const WEB_SURFACE_PROMPT = fileURLToPath(new URL('./snapshots/web-runtime-context/web-surface-prompt.expected.md', import.meta.url))
 
+// Cold tsx source launches reach ~90s on slow Windows hosts before the ready
+// line appears; the budget stays inside the web lane's 180s test timeout.
+const READY_TIMEOUT_MS = 150_000
+
 function waitForReadyLine(child: ChildProcess): Promise<string> {
   return new Promise((resolveReady, reject) => {
     let out = ''
-    const timer = setTimeout(() => { reject(new Error(`dsh web not ready in 90s; output:\n${out}`)) }, 90_000)
+    const timer = setTimeout(() => { reject(new Error(`dsh web not ready in ${READY_TIMEOUT_MS / 1000}s; output:\n${out}`)) }, READY_TIMEOUT_MS)
     const onData = (chunk: Buffer): void => {
       out += chunk.toString()
       const match = /dsh web: (http:\/\/[^\s]+)/.exec(out)
@@ -177,6 +181,48 @@ describe('dsh web keyless CLI smoke', () => {
       const readyUrl = await waitForReadyLine(child)
       expect(readyUrl).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/)
       expect((await fetch(readyUrl)).status).toBe(200)
+    } finally {
+      const closed = child.exitCode === null
+        ? new Promise<void>((resolveClose) => { child.once('close', () => { resolveClose() }) })
+        : Promise.resolve()
+      if (child.exitCode === null) child.kill('SIGTERM')
+      await closed
+      rmSync(sessionsDir, { recursive: true, force: true })
+    }
+  })
+
+  it('serves the voice.tts media channel through the shipped Web composition', async () => {
+    requireDist()
+    const sessionsDir = mkdtempSync(join(tmpdir(), 'dsh-web-voice-tts-'))
+    const tsxLoader = pathToFileURL(createRequire(join(REPO_ROOT, 'package.json')).resolve('tsx')).href
+    const child = spawn(
+      process.execPath,
+      ['--import', tsxLoader, join(REPO_ROOT, 'apps/cli/src/bin.ts'), 'web', '--no-open', '--port', '0'],
+      {
+        cwd: sessionsDir,
+        env: {
+          ...process.env,
+          DEEPSEEK_API_KEY: 'keyless-voice-tts-no-call',
+          DSH_HOME: join(sessionsDir, '.dsh'),
+          DSH_AGENTS_HOME: join(sessionsDir, '.agents'),
+          TSX_TSCONFIG_PATH: join(REPO_ROOT, 'tsconfig.json'),
+        },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    )
+    try {
+      const baseUrl = await waitForReadyLine(child)
+      const missing = await fetch(`${baseUrl}/api/voice.tts`)
+      expect(missing.status).toBe(400)
+      expect(await missing.text()).toBe('missing text or text longer than 400 characters')
+      const oversized = await fetch(`${baseUrl}/api/voice.tts?text=${'a'.repeat(401)}`)
+      expect(oversized.status).toBe(400)
+      // A valid digest reaches the built-in read-aloud synthesizer: 200 where
+      // egress to the Edge service is allowed, 502 where the network or region
+      // refuses it — both prove the route and the synthesizer are wired.
+      const spoken = await fetch(`${baseUrl}/api/voice.tts?text=${encodeURIComponent('Fala concluída.')}`)
+      expect([200, 502]).toContain(spoken.status)
+      if (spoken.status === 200) expect(spoken.headers.get('content-type')).toBe('audio/mpeg')
     } finally {
       const closed = child.exitCode === null
         ? new Promise<void>((resolveClose) => { child.once('close', () => { resolveClose() }) })

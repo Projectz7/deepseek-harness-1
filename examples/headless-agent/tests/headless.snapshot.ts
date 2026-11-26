@@ -46,6 +46,8 @@ const credentialsConfigPath = fileURLToPath(new URL('../credentials.cordis.snaps
 const invalidCredentialScenarioDir = join(snapshotsDir, 'invalid-credential')
 const ralphScenarioDir = join(snapshotsDir, 'ralph-loop')
 const ralphConfigPath = fileURLToPath(new URL('../ralph.cordis.snapshot.yml', import.meta.url))
+const fabricaScenarioDir = join(snapshotsDir, 'fabrica-mode')
+const fabricaConfigPath = fileURLToPath(new URL('../fabrica.cordis.snapshot.yml', import.meta.url))
 const settlementScenarioDir = join(snapshotsDir, 'subagent-settlement')
 const settlementConfigPath = fileURLToPath(new URL('../subagent-settlement.cordis.snapshot.yml', import.meta.url))
 const teamConfigPath = fileURLToPath(new URL('../team.cordis.snapshot.yml', import.meta.url))
@@ -817,6 +819,9 @@ describe('headless stream-json snapshots', () => {
       configPath: ralphConfigPath,
       binArgs: [ralphConfigPath, prompt],
       tsconfigPath,
+      // Each Ralph round boots a fresh spawned child process; give the same
+      // headroom the Agent Teams snapshot uses on slower machines.
+      processTimeoutMs: 60_000,
       env: {
         DSH_SNAPSHOT: 'replay',
         DSH_SNAPSHOT_FILE: join(ralphScenarioDir, 'session.jsonl'),
@@ -881,7 +886,114 @@ describe('headless stream-json snapshots', () => {
     const normalized = normalizeHeadlessStream(result.stdout, runCwd)
     if (refreshing) await writeFile(streamExpected, normalized)
     expect(normalized).toBe(await readFile(streamExpected, 'utf8'))
-  }, LOADER_SMOKE_TEST_TIMEOUT_MS)
+  }, 75_000)
+
+  it('replays two factory cycles with persisted FABRICA files through the one-shot app', async () => {
+    const prompt = await scenarioPrompt(fabricaScenarioDir, 'fabrica-mode')
+    const streamExpected = join(fabricaScenarioDir, 'stream-json.expected.jsonl')
+    let runCwd = ''
+    const result = await runLoaderSmoke({
+      label: 'factory mode headless stream-json snapshot',
+      tempDirPrefix: 'headless-snapshot-fabrica-mode-',
+      binScript,
+      libBinScript: binScript,
+      configPath: fabricaConfigPath,
+      binArgs: [fabricaConfigPath, prompt],
+      tsconfigPath,
+      // Two spawned child processes run eleven scripted requests plus real
+      // filesystem work; the Agent Teams headroom covers slower machines.
+      processTimeoutMs: 60_000,
+      env: {
+        DSH_SNAPSHOT: 'replay',
+        DSH_SNAPSHOT_FILE: join(fabricaScenarioDir, 'session.jsonl'),
+        DSH_SNAPSHOT_OVERRIDE: join(fabricaScenarioDir, 'replay.override.json'),
+        DSH_SNAPSHOT_CHILD_FILES: [
+          join(fabricaScenarioDir, 'session.1.jsonl'),
+          join(fabricaScenarioDir, 'session.2.jsonl'),
+        ].join(delimiter),
+        NODE_OPTIONS: [process.env.NODE_OPTIONS, '--disable-warning=ExperimentalWarning'].filter(Boolean).join(' '),
+      },
+      prepare: (cwd) => { runCwd = cwd },
+      inspect: async (cwd) => {
+        // The cycles did real filesystem work: the directive's target and every
+        // protocol file exist in the run cwd with the content the workers wrote.
+        expect(await readFile(join(cwd, 'hello.txt'), 'utf8')).toBe('Fábrica operando.\n')
+        const plan = await readFile(join(cwd, 'FABRICA-PLANO.md'), 'utf8')
+        expect(plan).toContain('Diretiva: criar hello.txt')
+        expect(plan).toContain('1. [x] Criar hello.txt')
+        expect(plan).not.toContain('1. [ ]')
+        expect(await readFile(join(cwd, 'FABRICA-ESTADO.md'), 'utf8')).toContain('nada restante')
+        const relatorio = await readFile(join(cwd, 'FABRICA-RELATORIO.md'), 'utf8')
+        expect(relatorio).toContain('## Feito')
+        expect(relatorio).toContain('hello.txt criado com o conteúdo exato')
+        expect(relatorio).toContain('## Pendências')
+        expect(relatorio).toContain('## Sugestões além da diretiva')
+
+        const logs = await persistedLogs(cwd)
+        expect(logs).toHaveLength(3)
+        const parent = logs.find(log => typeof log.header.parentSession !== 'string')
+        if (parent === undefined) throw new Error('Fabrica snapshot did not persist its parent session')
+        const parentId = parent.header.id
+        expect(typeof parentId).toBe('string')
+        const children = logs.filter(log => typeof log.header.parentSession === 'string')
+          .sort((left, right) => Number(left.header.createdAt) - Number(right.header.createdAt))
+        expect(children).toHaveLength(2)
+        expect(children.map(child => child.header.parentSession)).toEqual([parentId, parentId])
+        expect(children.map(child => child.header.cwd)).toEqual([parent.header.cwd, parent.header.cwd])
+        expect(parent.header.delegationDepth).toBe(0)
+        expect(children.map(child => child.header.delegationDepth)).toEqual([1, 1])
+        expect(children.map(child => child.header.seedLength)).toEqual([undefined, undefined])
+        expect(new Set(children.map(child => child.header.id)).size).toBe(2)
+
+        const parentRecords = parseJsonl(parent.content)
+        const parentCalls = parentRecords.filter(record => record.type === 'tool/call')
+        expect(parentCalls.map(record => (record.data as JsonObject | undefined)?.name)).toEqual(['fabrica'])
+        const parentResult = parentRecords.find(record => record.type === 'tool/result')
+        const parentResultData = parentResult?.data as JsonObject | undefined
+        const parentMessage = parentResultData?.message as JsonObject | undefined
+        const parentContent = parentMessage?.content as JsonObject[] | undefined
+        expect(parentContent?.[0]?.isError).toBe(false)
+        expect(JSON.stringify(parentContent?.[0]?.content))
+          .toContain('Factory loop reported completion after 2 cycles.')
+        expect(JSON.stringify(parentContent?.[0]?.content)).toContain('FABRICA-RELATORIO.md escrito no workspace.')
+
+        const childRecords = children.map(child => parseJsonl(child.content))
+        const childPrompts = childRecords.map((records) => {
+          const message = records.find(record => record.type === 'user/message')
+          return JSON.stringify((message?.data as JsonObject | undefined)?.content)
+        })
+        expect(childPrompts[0]).toContain('Factory cycle: 1 of 2.')
+        expect(childPrompts[0]).toContain('(none — this is the first cycle)')
+        expect(childPrompts[0]).toContain('Crie hello.txt com o conteúdo exato Fábrica operando.')
+        expect(childPrompts[0]).toContain('Execute exactly ONE unfinished plan step')
+        expect(childPrompts[0]).toContain('Self-assess with three questions')
+        expect(childPrompts[0]).toContain('ambiguous at a critical decision point')
+        expect(childPrompts[0]).not.toContain('Ciclo 1 criou o plano')
+        expect(childPrompts[1]).toContain('Factory cycle: 2 of 2.')
+        expect(childPrompts[1]).toContain('Ciclo 1 criou o plano')
+        expect(childPrompts[1]).toContain('Crie hello.txt com o conteúdo exato Fábrica operando.')
+        expect(childPrompts[1]).not.toContain('Run a two-cycle factory loop')
+
+        const childToolCalls = childRecords.map(records => records
+          .filter(record => record.type === 'tool/call')
+          .map(record => (record.data as JsonObject | undefined)?.name))
+        // Cycle 1 plans and executes its step; cycle 2 reads the persisted state
+        // (fs-observation-policy: existing files need a read before the rewrite)
+        // before verifying, reporting, and updating it.
+        expect(childToolCalls[0]).toEqual(['write', 'write', 'write', 'structured_output'])
+        expect(childToolCalls[1]).toEqual([
+          'read', 'read', 'read',
+          'write', 'write', 'write',
+          'structured_output',
+        ])
+      },
+    })
+
+    expect(result.stderr).toBe('')
+    const normalized = normalizeHeadlessStream(result.stdout, runCwd)
+    if (refreshing) await writeFile(streamExpected, normalized)
+    expect(normalized).toBe(await readFile(streamExpected, 'utf8'))
+  }, 75_000)
 
   it('delivers a continuable child result without parent polling', async () => {
     const parentReplay = join(settlementScenarioDir, 'parent.replay.jsonl')

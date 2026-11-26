@@ -53,6 +53,10 @@ allowBuilds:
   # The Python runtime deploy includes the reviewed workspace postinstall that
   # restores the executable bit on node-pty's macOS spawn helper.
   '@deepseek-ai/dsh-subprocess-local@file:packages/subprocess/subprocess-local': true
+  # Keyless Edge read-aloud TTS pulled in by apiproxy's voice digests. Its only
+  # lifecycle script is a `preinstall` package-manager guard (`npx only-allow
+  # pnpm`); the package ships prebuilt dist, so the script is a no-op we deny.
+  msedge-tts: false
 
 minimumReleaseAgeExclude:
   # Fresh pi-ai releases carry the model catalog updates that are the whole
@@ -69,4 +73,5 @@ minimumReleaseAgeExclude:
   - node-addon-require-builtin@0.1.4
 
 patchedDependencies:
+  msedge-tts@2.0.9: patches/msedge-tts@2.0.9.patch
   node-pty@1.2.0-beta.15: patches/node-pty@1.2.0-beta.15.patch

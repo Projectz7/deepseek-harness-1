@@ -31,6 +31,10 @@
 | `@deepseek-ai/dsh-tool-fs` | `edit`、`read`、`read_image`、`write` | `ctx.tools`、`ctx.fs`、`ctx.systemPrompt`、`ctx.attachments (image-tool registration)`、`ctx.llm + an image-capable route (image-tool execution)` | `tool/call`、`fs/write-intent or fs/edit-intent for mutations`、`fs/observed after read presence/absence or successful file operation`、`durable attachment (read_image)`、`tool/result` | - | 先读后写／编辑策略由 `@deepseek-ai/dsh-fs-observation-policy` 添加；它是一个 `fs/*` 事件门禁插件，不会改变 schema。加载这些工具的部署按预期也应加载该插件。没有 `ctx.attachments` 时图片工具不会注册；其 schema 与路由无关，执行时除非确切路由的模型声明图片输入，否则拒绝。 |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`、`grep` | `ctx.tools`、`ctx.subprocess`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn 随包提供的 ripgrep 二进制文件（`@vscode/ripgrep`），并作为普通前台调用运行，绝不作为后台任务；无需在宿主机安装 `rg`，也不经过 shell 层。本目录使用 `sampleOverCapGlobResults: true`；部署必须显式选择该行为。结果超过上限时，会通过可选的 ctx.spillStore 后端保存完整的格式化列表；在共置部署中，如果后端公开本地路径，返回的定位信息可供后续读取／搜索。 |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`、`terminal_list`、`terminal_open`、`terminal_read`、`terminal_send`、`terminal_signal` | `ctx.tools`、`ctx.terminals`、`ctx.systemPrompt`、`ctx.jobs at call time for run_in_background` | `tool/call`、`tool/result` | - | 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。 |
+| `@deepseek-ai/dsh-tool-fabrica` | `fabrica` | `ctx.tools`、`ctx.workflowEngine`、`ctx.subagents`、`ctx.systemPrompt`、`a calling Agent (exec.agent parents every fresh cycle)` | `tool/call`、`tool/result`、`workflow and child session events during execution` | - | 基于持久化的 FABRICA-PLANO/ESTADO/RELATORIO 文件，固定的前台工作流会每个工厂周期启动一个全新的结构化 worker；模型只能选择指令和可选的周期上限。 |
+| `@deepseek-ai/dsh-tool-browser` | `browser_navigate`、`site_explorer` | `ctx.tools`、`ctx.browser` | `tool/call`、`tool/result` | - | site_explorer 作用于用户通过选择器附着的标签页；没有附着的标签页或 CDP 端点时返回 scaffold 字符串，而不改变 schema。 |
+| `@deepseek-ai/dsh-tool-screen` | `screen_capture` | `ctx.tools`、`ctx.screenCapture` | `tool/call`、`tool/result` | - | screen_capture 作用于用户选择的标签页/窗口句柄；没有已选句柄时返回 scaffold 字符串，而不改变 schema。 |
+| `@deepseek-ai/dsh-tool-desktop-control` | `desktop_control` | `ctx.tools` | `tool/call`、`tool/result` | - | desktop_control 每次调用排队一个已记录的 scaffold 动作；OS 输入助手延后实现，因此每个结果都说明该动作已排队。 |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`、`get_goal`、`update_goal` | `ctx.tools`、`ctx.agents`、`ctx.goals`、`ctx.systemPrompt`、`a calling Agent in an authorized open turn` | `tool/call`、`goal/change for mutations`、`tool/result` | - | create、edit、pause 和 resume 要求直接来自人类的根权限；complete 和 blocked 也接受确切的当前 Goal Round。blocked 的默认下限是 3 个获准的 Round。 |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`、`schedule_delete`、`schedule_list` | `ctx.tools`、`ctx.sessions`、Session 持久化、未来创建的 live 根 Agent | `tool/call`、`schedule/change create or delete`、`tool/result` | - | 仅在选择启用的 Schedule 插件加载后创建的 live 根 Agent scope 内注册。版本 1 接受 after_seconds、显式绝对 at 和有界固定速率 every_seconds，并披露 session-local 交付；管理读取与变更必须通过共享的 Session 持久化 barrier。 |
 | `@deepseek-ai/dsh-tool-lsp` | `lsp` | `ctx.tools`、`ctx.lsp`、`ctx.systemPrompt` | `tool/call`、`tool/result` | - | lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，因此其模型可见 schema 在更换提供方时保持稳定。运行时要求已注册提供方，例如 `@deepseek-ai/dsh-lsp-stdio`；如果没有提供方，查询会返回结构化 `LSP_UNAVAILABLE` 错误，而不会改变 schema。 |
@@ -973,6 +977,206 @@ glob 和 grep 是无条件可用的发现工具，通过 ctx.subprocess spawn �
 
 这 6 个终端工具需要选择启用，用于补充一次性 bash／文件系统工具。`terminal_send(run_in_background: true)` 会注册到 `ctx.jobs`；schema 不包含 TUI、具名按键序列、BEL、调整尺寸、自动启动和跨 agent 共享。
 
+<a id="deepseek-aidsh-tool-fabrica"></a>
+
+## `@deepseek-ai/dsh-tool-fabrica`
+
+### `fabrica`
+
+围绕一条一次性最终目标指令运行前台工厂循环。当直接人类给出一次性工作区指令并期望自主周期推进到完成、无需逐步交互时使用。每个周期都会启动一个全新 worker（工作进程），看不到父级对话或先前 worker 会话；worker 在工作区根目录维护 FABRICA-PLANO.md、FABRICA-ESTADO.md 和 FABRICA-RELATORIO.md，只执行一个计划步骤并在报告前验证它。worker 仅在以下情况请求人工输入：指令在关键决策点存在歧义、会改变目标的架构决策、或工作区之外的破坏性操作。当 worker 报告完成、需要人工输入、遇到具体阻塞或达到周期上限时，调用返回。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "directive": {
+      "type": "string",
+      "description": "The one-time final-goal directive the factory loop cycles toward, verbatim."
+    },
+    "maxCycles": {
+      "type": "number",
+      "description": "Optional positive safe-integer cycle cap, bounded by the deployment ceiling."
+    }
+  },
+  "required": [
+    "directive"
+  ]
+}
+```
+
+来源：[`packages/workflow/tool-fabrica/src/index.ts`](../packages/workflow/tool-fabrica/src/index.ts)
+
+固定的前台工作流会基于持久化的 FABRICA-PLANO/ESTADO/RELATORIO 文件，每个工厂周期启动一个全新的结构化 worker；模型只能选择指令和可选的周期上限。
+
+<a id="deepseek-aidsh-tool-browser"></a>
+
+## `@deepseek-ai/dsh-tool-browser`
+
+### `browser_navigate`
+
+site_explorer 的旧别名（navigate/click/fill）。优先使用 site_explorer。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "navigate",
+        "click",
+        "fill",
+        "snapshot",
+        "console",
+        "source",
+        "evaluate"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "description": "URL for navigate"
+    },
+    "selector": {
+      "type": "string",
+      "description": "CSS selector for click/fill"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text for fill/evaluate"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+来源：[`packages/browser/tool-browser/src/index.ts`](../packages/browser/tool-browser/src/index.ts)
+
+### `site_explorer`
+
+Site Explorer：无需 API 即可在任何共享标签页上探索和操作。explore 会爬取表单/链接/API 以便快速集成；act 执行 navigate/click/fill。通过选择器复用你的 cookies。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "explore",
+        "navigate",
+        "click",
+        "fill",
+        "snapshot",
+        "console",
+        "source",
+        "evaluate"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "description": "URL for navigate/explore"
+    },
+    "selector": {
+      "type": "string",
+      "description": "CSS selector for click/fill"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text for fill/evaluate"
+    },
+    "goal": {
+      "type": "string",
+      "description": "Goal for explore (e.g., \"find checkout form\")"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+来源：[`packages/browser/tool-browser/src/index.ts`](../packages/browser/tool-browser/src/index.ts)
+
+site_explorer 作用于用户通过选择器附着的标签页；没有附着的标签页或 CDP 端点时返回 scaffold 字符串，而不改变 schema。
+
+<a id="deepseek-aidsh-tool-screen"></a>
+
+## `@deepseek-ai/dsh-tool-screen`
+
+### `screen_capture`
+
+截取用户通过选择器选定的共享标签页/窗口（自主视觉）。使用 region 裁剪。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "region": {
+      "type": "string",
+      "description": "Optional region x,y,w,h"
+    },
+    "pollIntervalMs": {
+      "type": "integer",
+      "description": "Poll interval for streaming"
+    }
+  }
+}
+```
+
+来源：[`packages/screen/tool-screen/src/index.ts`](../packages/screen/tool-screen/src/index.ts)
+
+screen_capture 作用于用户选择的标签页/窗口句柄；没有已选句柄时返回 scaffold 字符串，而不改变 schema。
+
+<a id="deepseek-aidsh-tool-desktop-control"></a>
+
+## `@deepseek-ai/dsh-tool-desktop-control`
+
+### `desktop_control`
+
+控制桌面键盘/鼠标（自主）。要求禁用沙箱并获得用户同意。动作会被审计。
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "click",
+        "type",
+        "scroll",
+        "shortcut"
+      ]
+    },
+    "x": {
+      "type": "integer",
+      "description": "X for click"
+    },
+    "y": {
+      "type": "integer",
+      "description": "Y for click"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text to type"
+    },
+    "keys": {
+      "type": "string",
+      "description": "Shortcut keys"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+来源：[`packages/desktop/tool-desktop-control/src/index.ts`](../packages/desktop/tool-desktop-control/src/index.ts)
+
+desktop_control 每次调用排队一个已记录的 scaffold 动作；OS 输入助手延后实现，因此每个结果都说明该动作已排队。
+
 <a id="deepseek-aidsh-tool-goal"></a>
 
 ## `@deepseek-ai/dsh-tool-goal`
@@ -1522,6 +1726,14 @@ lsp 工具将提供方选择和语言服务器子进程置于 ctx.lsp 之后，�
     "prompt": {
       "type": "string",
       "description": "The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs."
+    },
+    "provider": {
+      "type": "string",
+      "description": "Provider route id (e.g. nvidia) when this delegation must run on a specific model the user named. Pass together with `model`, exactly as the model catalog lists them; omit both to use the configured executor brain."
+    },
+    "model": {
+      "type": "string",
+      "description": "Model id (e.g. z-ai/glm-5.3) for the same purpose: pass together with `provider`, exactly as the model catalog lists them; omit both to use the configured executor brain."
     },
     "run_in_background": {
       "type": "boolean",

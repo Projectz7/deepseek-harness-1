@@ -33,6 +33,12 @@
       "path": "../ui-conversation"
     },
     {
+      "path": "../ui-commands"
+    },
+    {
+      "path": "../ui-input-trigger"
+    },
+    {
       "path": "../../runtime-diagnostics/invariants"
     }
   ]

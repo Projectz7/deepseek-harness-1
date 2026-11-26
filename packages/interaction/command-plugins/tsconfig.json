@@ -24,6 +24,15 @@
       "path": "../../core/agent"
     },
     {
+      "path": "../../boot/app-boot"
+    },
+    {
+      "path": "../../session/session-persistence-jsonl"
+    },
+    {
+      "path": "../../test-support/loader-smoke"
+    },
+    {
       "path": "../../runtime-diagnostics/invariants"
     }
   ]

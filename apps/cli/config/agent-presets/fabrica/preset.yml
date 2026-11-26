@@ -1,0 +1,3 @@
+name: Fábrica
+description: Modo fábrica — recebe uma diretiva única de objetivo final e executa ciclos autônomos até a conclusão, persistindo o plano, o estado e o relatório final em FABRICA-PLANO/ESTADO/RELATORIO.md no workspace. Sem interação por etapa; o humano só entra em ambiguidade crítica, decisão de arquitetura que muda o objetivo ou ação destrutiva fora do workspace. Para objetivos de uma frase que devem ser perseguidos até o fim sem acompanhamento.
+order: 12

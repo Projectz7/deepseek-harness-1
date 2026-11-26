@@ -39,7 +39,14 @@
   - button "跟随系统" [pressed]:
     - img
     - text: 跟随系统
+  - text: Falar respostas Com a conversa por voz ativa, lê em voz alta o resumo de cada resposta.
+  - button "Falando":
+    - text: Falando
+    - img
   - text: 繁忙时 Enter 键行为 仅在智能体运行时生效；Cmd/Ctrl+Enter 使用另一行为
   - button "排队发送":
     - text: 排队发送
     - img
+  - text: Voz neural (gratuita) As falas são sintetizadas pelo serviço gratuito da Edge no host; quando ele falha, a voz do navegador assume automaticamente.
+  - button "Voz neural" [pressed]
+  - button "Voz do navegador"

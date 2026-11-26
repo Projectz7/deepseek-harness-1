@@ -68,6 +68,17 @@ export const zh = {
   'time.months': '{n}个月',
   'time.years': '{n}年',
   'time.ago': '{t}前',
+  'novo.description': '归档当前会话，在同一工作区开启一个干净的新会话',
+  'novo.clean.label': '干净重启（归档 + 新会话）',
+  'novo.clean.detail': '归档当前会话（仍可搜索），并在同一工作区打开新会话。持久事实放在 MEMORY.md —— 工作中用 /memory 记录。',
+  'novo.handoff.label': '带交接的干净重启',
+  'novo.handoff.detail': '同上，并向新会话发送第一条消息：让它读取 MEMORY.md 并总结当前状态。',
+  'novo.seed': '这是本工作区上一段会话（已归档）的延续。请读取项目中的 MEMORY.md（如存在），用 5 行以内总结当前状态，然后问我接下来做什么。不要重新做已完成的决策。',
+  'novo.confirm.title': '重启这段会话？',
+  'novo.confirm.description': '当前会话将被归档（仍可访问），并在同一工作区打开一个新会话。',
+  'novo.confirm.acknowledge': '我明白当前会话会被归档',
+  'novo.confirm.cancel': '取消',
+  'novo.confirm.confirm': '重启',
 } satisfies Record<string, string>
 
 /** The workspace namespace key union. */
@@ -137,4 +148,15 @@ export const en = {
   'time.months': '{n}mo',
   'time.years': '{n}y',
   'time.ago': '{t} ago',
+  'novo.description': 'Archive this conversation and start a clean one in the same workspace',
+  'novo.clean.label': 'Clean restart (archive + new)',
+  'novo.clean.detail': 'Archives the current conversation (it stays searchable) and opens a fresh one in the same workspace. Durable facts live in MEMORY.md — record them with /memory during work.',
+  'novo.handoff.label': 'Clean restart with handoff',
+  'novo.handoff.detail': 'Same, plus sends a first message asking the new conversation to read MEMORY.md and summarize the current state.',
+  'novo.seed': 'This is a continuation of the previous conversation in this workspace (now archived). Read the project\'s MEMORY.md if it exists, summarize the current state in at most 5 lines, then ask me what to do next. Do not redo decisions already made.',
+  'novo.confirm.title': 'Restart this conversation?',
+  'novo.confirm.description': 'The current conversation is archived (still accessible) and a new one opens in the same workspace.',
+  'novo.confirm.acknowledge': 'I understand the current conversation will be archived',
+  'novo.confirm.cancel': 'Cancel',
+  'novo.confirm.confirm': 'Restart',
 } satisfies Record<WorkspaceKey, string>

@@ -1,0 +1,47 @@
+{
+    "peerDependencies":  {
+                             "@deepseek-ai/dsh-settings":  "workspace:^",
+                             "@deepseek-ai/dsh-invariants":  "workspace:^",
+                             "@deepseek-ai/cordis":  "workspace:^"
+                         },
+    "version":  "0.1.1-rc.2",
+    "license":  "MIT",
+    "repository":  {
+                       "url":  "git+https://github.com/deepseek-ai/deepseek-harness.git",
+                       "directory":  "packages/subagent/subagent-executor",
+                       "type":  "git"
+                   },
+    "files":  [
+                  "lib/index.js",
+                  "lib/invariant.js",
+                  "lib/types/**/*.d.ts"
+              ],
+    "dependencies":  {
+                         "@deepseek-ai/schemastery":  "workspace:^"
+                     },
+    "types":  "lib/types/index.d.ts",
+    "name":  "@deepseek-ai/dsh-subagent-executor",
+    "type":  "module",
+    "exports":  {
+                    "./package.json":  "./package.json",
+                    "./invariant":  {
+                                        "types":  "./lib/types/invariant.d.ts",
+                                        "default":  "./lib/invariant.js"
+                                    },
+                    "./src/*":  "./src/*",
+                    ".":  {
+                              "types":  "./lib/types/index.d.ts",
+                              "default":  "./lib/index.js"
+                          }
+                },
+    "description":  "Model selection background delegations run on, absent to inherit the calling agent\u0027s",
+    "publishConfig":  {
+                          "access":  "public"
+                      },
+    "devDependencies":  {
+                            "@deepseek-ai/dsh-settings":  "workspace:^",
+                            "@deepseek-ai/dsh-invariants":  "workspace:^",
+                            "@deepseek-ai/cordis":  "workspace:^"
+                        },
+    "main":  "lib/index.js"
+}

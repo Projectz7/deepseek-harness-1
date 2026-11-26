@@ -61,6 +61,36 @@
       - 'button "复制: 创造模式"':
         - img
         - text: 复制
+    - listitem:
+      - 'button "设为默认: Aut�nomo"':
+        - text: Aut�nomo 内置 Agente aut�nomo sem confirma��es � usa ferramentas, MCP e skills automaticamente e continua ap�s erros sem pedir aprova��o. Para tarefas de refatora��o, bootstrap e fluxos multi-etapas.
+        - code: autonomous
+      - 'button "查看: Aut�nomo"':
+        - img
+        - text: 查看
+      - 'button "复制: Aut�nomo"':
+        - img
+        - text: 复制
+    - listitem:
+      - 'button "设为默认: Fábrica"':
+        - text: Fábrica 内置 Modo fábrica — recebe uma diretiva única de objetivo final e executa ciclos autônomos até a conclusão, persistindo o plano, o estado e o relatório final em FABRICA-PLANO/ESTADO/RELATORIO.md no workspace. Sem interação por etapa; o humano só entra em ambiguidade crítica, decisão de arquitetura que muda o objetivo ou ação destrutiva fora do workspace. Para objetivos de uma frase que devem ser perseguidos até o fim sem acompanhamento.
+        - code: fabrica
+      - 'button "查看: Fábrica"':
+        - img
+        - text: 查看
+      - 'button "复制: Fábrica"':
+        - img
+        - text: 复制
+    - listitem:
+      - 'button "设为默认: super-autonomous"':
+        - text: super-autonomous 内置 暂无描述。
+        - code: super-autonomous
+      - 'button "查看: super-autonomous"':
+        - img
+        - text: 查看
+      - 'button "复制: super-autonomous"':
+        - img
+        - text: 复制
   - heading "自定义" [level=3]
   - list:
     - listitem:

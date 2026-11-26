@@ -20,34 +20,25 @@
   - img
   - img
   - text: Think I will inspect the current Session's dynamic Cordis Plugins before defining the snapshot Package.
-- 'button "Tool call cordis_inspect_self · {}"':
+- text: Failed
+- 'button "Tool call Error: Tool \"cordis_inspect_self\" is disabled. Use /plugins enable cordis_inspect_self to re-enable it."':
   - img
-  - img
-  - text: "Tool call cordis_inspect_self · {}"
+  - text: "Tool call Error: Tool \"cordis_inspect_self\" is disabled. Use /plugins enable cordis_inspect_self to re-enable it."
 - button "Think No dynamic Plugins are present, so I will define the requested Host and Client Package.":
   - img
   - img
   - text: Think No dynamic Plugins are present, so I will define the requested Host and Client Package.
-- button "Register Cordis Plugin snapshot noop does nothing, for the snapshot Ready" [expanded]:
+- text: Definition failed
+- 'button "Register Cordis Plugin Error: Tool \"cordis_define\" is disabled. Use /plugins enable cordis_define to re-enable it."':
   - img
-  - text: Register Cordis Plugin snapshot noop does nothing, for the snapshot Ready
-- tablist "Plugin source":
-  - tab "Client"
-  - tab "Host" [selected]
-- tabpanel "Host":
-  - text: javascript
-  - button "Copy"
-  - code: "return { name: \"snapshot-noop\", apply(ctx) {} }"
-- text: Result Defined snap-1/pkg-1 (snapshot noop); it is not running yet. Use cordis_run to activate this Package. Run controls live in the Cordis panel above Settings
-- button "Inspect"
+  - text: "Register Cordis Plugin Error: Tool \"cordis_define\" is disabled. Use /plugins enable cordis_define to re-enable it."
 - button "Think The Host returned snap-1/pkg-1, so I will request its first activation.":
   - img
   - img
   - text: Think The Host returned snap-1/pkg-1, so I will request its first activation.
-- img
-- text: Run Cordis Plugin snap-1 · pkg-1 Ready
+- text: "Run Cordis Plugin Error: Tool \"cordis_run\" is disabled. Use /plugins enable cordis_run to re-enable it. Ready"
 - button "Inspect"
-- text: snap-1/pkg-1 is awaiting user approval (run-1).
+- text: "Error: Tool \"cordis_run\" is disabled. Use /plugins enable cordis_run to re-enable it."
 - button "Think The activation request has been submitted, so I will return the requested readiness marker.":
   - img
   - img
@@ -55,35 +46,7 @@
 - paragraph: CORDIS_UI_READY
 - button "Copy":
   - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- text: {{clock}} Ran for {{duration}}
-- button "Context injection cordis-host-runner":
-  - img
-  - img
-  - text: Context injection cordis-host-runner
-- paragraph: The Cordis Plugin is running.
-- button "Copy":
-  - img
-- button "Good response":
-  - img
-- button "Bad response":
-  - img
-- button "Branch into a new conversation":
-  - img
-- text: {{clock}} Ran for {{duration}} Use only Cordis tools. Call cordis_stop with pluginId "snap-1". After it succeeds, reply exactly CORDIS_UI_DONE and stop. {{clock}}
-- button "Copy":
-  - img
-- img
-- text: Stop Cordis Plugin snap-1
-- button "Inspect"
-- text: Dynamic Plugin snap-1 is stopped; its definition and versions remain.
-- paragraph: CORDIS_UI_DONE
-- button "Copy":
+- button "Ouvir":
   - img
 - button "Good response":
   - img
@@ -96,9 +59,12 @@
 - button "Commands":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
+- button "Conversa por voz"
+- button "Capturar tela"
+- button "Tirar foto da câmera"
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img
-- button "0% of context used"
+- button "13% of context used"
 - button "Send message" [disabled]
-- text: 3 turns · 7 steps LLM {{duration}} · Tool call {{duration}} Cache hit 77% Input 66.5K tok · Output 321 tok
+- text: 1 turns · 4 steps LLM {{duration}} · Tool call {{duration}} Cache hit 77% Input 66.5K tok · Output 312 tok

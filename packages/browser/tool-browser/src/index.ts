@@ -11,6 +11,7 @@ export const name = 'tool-browser'
 export const inject = ['tools', 'browser']
 
 export interface Config {
+  /** Maximum characters kept in one site_explorer string result. */
   maxOutputChars?: number
 }
 
@@ -33,7 +34,7 @@ export function apply(ctx: Context, config: Config): void {
     output: { schema: { type: 'string' }, render: (_a, v) => [{ type: 'text', text: v }] },
     async execute(args) {
       const tab = ctx.browser.getTab()
-      if (tab === null) return `No shared tab attached. Ask user to Compartilhar aba (Site Explorer) first — picker lists your tabs/windows, reuses session.`
+      if (tab === null) return 'No shared tab attached. Ask user to Compartilhar aba (Site Explorer) first — picker lists your tabs/windows, reuses session.'
       const a = args as Record<string, unknown>
       const action = String(a.action)
       const payload = `site_explorer ${action} on ${tab.title} (${tab.url}) selector=${String(a.selector ?? '')} text=${String((a.text as string)?.slice(0,80) ?? '')} url=${String(a.url ?? '')} goal=${String(a.goal ?? '')}`
@@ -74,7 +75,7 @@ export function apply(ctx: Context, config: Config): void {
     output: { schema: { type: 'string' }, render: (_a, v) => [{ type: 'text', text: v }] },
     async execute(args) {
       const tab = ctx.browser.getTab()
-      if (tab === null) return `No shared tab attached. Ask user to Compartilhar aba first.`
+      if (tab === null) return 'No shared tab attached. Ask user to Compartilhar aba first.'
       return `browser_navigate is deprecated — use site_explorer with same args (received ${JSON.stringify(args).slice(0,200)})`
     },
   }))

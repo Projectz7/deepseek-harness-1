@@ -146,6 +146,12 @@
 - id: tool-ralph
   name: '@deepseek-ai/dsh-tool-ralph'
 
+# Factory-mode consumer over the same workflow/spawn stack: cycles of fresh
+# workers driving FABRICA-PLANO/ESTADO/RELATORIO in the run cwd. Only presets
+# whose persona asks for it route here; the row stays inert otherwise.
+- id: tool-fabrica
+  name: '@deepseek-ai/dsh-tool-fabrica'
+
 # `todo_write` replaces the logged whole list.
 - id: tool-todo
   name: '@deepseek-ai/dsh-tool-todo'
@@ -164,3 +170,20 @@
 
 - id: tool-fs
   name: '@deepseek-ai/dsh-tool-fs'
+
+# Media generation seam, end to end. Durable image bytes live outside the
+# append-only session log: the attachment store below owns them, the service
+# definition carries generation limits, Pollinations is the keyless default
+# image provider (no credential needed), and the consumer answers the model
+# with the generated image as an attachment the next request carries.
+- id: attachment-local
+  name: '@deepseek-ai/dsh-attachment-local'
+
+- id: generation
+  name: '@deepseek-ai/dsh-generation'
+
+- id: generation-pollinations
+  name: '@deepseek-ai/dsh-generation-pollinations'
+
+- id: tool-generate-image
+  name: '@deepseek-ai/dsh-tool-generate-image'

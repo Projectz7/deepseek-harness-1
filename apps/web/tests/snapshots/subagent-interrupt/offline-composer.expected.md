@@ -19,10 +19,13 @@
   - img
   - text: Context injection @deepseek-ai/dsh-system-prompt
 - paragraph: partial
-- status: Deep diving...
+- status: Deep diving... 0% · 2/16.4K tok
 - textbox "Parent session offline; sending is unavailable but you can still stop the run" [disabled]
 - button "Commands" [disabled]:
   - img
 - 'button "Access mode, current: Custom" [disabled]': Custom
+- button "Conversa por voz"
+- button "Capturar tela"
+- button "Tirar foto da câmera"
 - button "Stop generating"
 - button "Send message" [disabled]

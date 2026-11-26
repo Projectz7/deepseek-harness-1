@@ -1,0 +1,53 @@
+# Test-only composition: the generation seam's three roles (Service
+# Definition + Provider + Consumer) together through the real Loader/app path.
+# Only the external endpoint is stubbed: baseUrl points at the driver's local
+# HTTP server, which serves a valid PNG for every request.
+- id: logger-console
+  name: '@deepseek-ai/cordis-plugin-logger-console'
+  config:
+    colors: false
+    levels:
+      default: 3
+    showTime: ''
+
+- id: generation-mock-llm
+  name: './generation-mock-llm.ts'
+
+# Durable image bytes live outside the append-only session log; the tool's
+# answer references them through this store.
+- id: attachment-local
+  name: '@deepseek-ai/dsh-attachment-local'
+
+- id: generation
+  name: '@deepseek-ai/dsh-generation'
+
+- id: generation-pollinations
+  name: '@deepseek-ai/dsh-generation-pollinations'
+  config:
+    baseUrl: !!js process.env.DSH_GENERATION_STUB_URL
+
+- id: tool-generate-image
+  name: '@deepseek-ai/dsh-tool-generate-image'
+
+- id: agent-spine
+  name: '@deepseek-ai/dsh-agent-spine-demo'
+  config:
+    agents:
+      - id: main
+        provider: generation-mock
+        model: generation-mock
+        cwd: !!js process.cwd()
+    persona: 'Prove the generation composition.'
+    workspaceContext: false
+    # The bash executor is out of scope here: the spine's bash tool stays
+    # unmounted so the composition proves the generation seam alone.
+    toolBash: false
+
+- id: persistence
+  name: '@deepseek-ai/dsh-session-persistence-jsonl'
+  config:
+    root: './.sessions'
+    compression: 'none'
+
+- id: checkpoint-policy
+  name: '@deepseek-ai/dsh-session-checkpoint-policy'

@@ -19,7 +19,12 @@ import { Button, IconChevronDownOutline14, Modal } from '@deepseek-ai/dsh-client
 import type { ChatViewSlotProps, RenderMessageImages } from '../contract/slots.ts'
 import { PendingSteeringBubble } from './MessageItem.tsx'
 import { ChatNodeSeat } from './ChatNodeSeat.tsx'
-import { formatRunDuration } from './message-chrome.ts'
+import { formatRunDuration, formatTokensPerSecond } from './message-chrome.ts'
+import { formatDuration, formatTokens } from './StatsLine.tsx'
+import {
+  OUTPUT_CEILING_TOKENS, SPEED_WINDOW_MS, runningAssistantChars, streamProgress,
+  type ProgressSample, type StreamProgress,
+} from './turn-progress.ts'
 import css from './ChatView.module.css'
 
 const FOLLOW_THRESHOLD = 24
@@ -115,11 +120,14 @@ function runningTurnStartTime(timeline: ConversationTimelineSnapshot): number | 
   return latest
 }
 
-/** Turn-level model activity label retained across first-token, tool, and streaming phases. */
-function TurnStatus({ startTime, t }: {
+/** Turn-level model activity readout retained across first-token, tool, and streaming phases. */
+function TurnStatus({ startTime, streamingChars, t }: {
   /** The running turn's logged `turn/start` time; null falls back to mount
    *  time when that boundary is outside the window. */
   startTime: number | null
+  /** Chars emitted by the currently streaming assistant node; 0 while no
+   *  stream is active (first-token wait, tool execution). */
+  streamingChars: number
   /** The owning view's locale seat. */
   t: ChatViewSlotProps['t']
 }) {
@@ -128,9 +136,29 @@ function TurnStatus({ startTime, t }: {
   // elapsed time and the final footer's Ran-for label matches this clock.
   const anchor = startTime ?? mountedAt
   const [elapsedMs, setElapsedMs] = useState(() => Math.max(0, Date.now() - anchor))
+  // One-second readout: elapsed clock plus, while a stream is open, the
+  // rolling progress samples. The mirrored ref keeps the interval from
+  // resetting on every stream delta.
+  const charsRef = useRef(streamingChars)
+  charsRef.current = streamingChars
+  const samplesRef = useRef<ProgressSample[]>([])
+  const [progress, setProgress] = useState<StreamProgress | null>(null)
   useEffect(() => {
     const tick = (): void => {
-      setElapsedMs(Math.max(0, Date.now() - anchor))
+      const now = Date.now()
+      setElapsedMs(Math.max(0, now - anchor))
+      const chars = charsRef.current
+      if (chars > 0) {
+        const samples = samplesRef.current
+        samples.push({ atMs: now, chars })
+        while (samples.length > 0 && (samples[0]?.atMs ?? now) < now - SPEED_WINDOW_MS) samples.shift()
+        setProgress(streamProgress({
+          samples, nowMs: now, nowChars: chars, ceilingTokens: OUTPUT_CEILING_TOKENS,
+        }))
+      } else {
+        samplesRef.current = []
+        setProgress(null)
+      }
     }
     tick()
     const id = setInterval(tick, 1000)
@@ -139,9 +167,29 @@ function TurnStatus({ startTime, t }: {
   // Short turns keep the plain label; the clock only appears once the turn
   // has clearly been running for a while.
   const showClock = elapsedMs >= 15_000
+  if (progress !== null && progress.tokensSoFar > 0) {
+    return (
+      <div className={css.turnProgress} role="status" aria-live="polite">
+        <span className={css.turnProgressLabel}>{t('turn.progress.running')}</span>
+        <span className={css.turnProgressTrack} aria-hidden>
+          <span className={css.turnProgressFill} style={{ width: `${progress.percent}%` }} />
+        </span>
+        <span className={css.turnProgressStats}>
+          {progress.percent}% · {formatTokens(progress.tokensSoFar)}/{formatTokens(OUTPUT_CEILING_TOKENS)} tok
+          {progress.tokensPerSecond > 0 && <> · {formatTokensPerSecond(progress.tokensPerSecond)} tok/s</>}
+          {progress.etaMs !== null && <> · ~{formatDuration(progress.etaMs)}</>}
+        </span>
+        {showClock && (
+          <span className={css.turnStatusClock} aria-hidden>
+            {formatRunDuration(elapsedMs, t)}
+          </span>
+        )}
+      </div>
+    )
+  }
   return (
     <div className={css.turnStatus} role="status" aria-live="polite">
-      Deep diving...
+      {t('turn.progress.running')}
       {showClock && (
         <span className={css.turnStatusClock} aria-hidden>
           {formatRunDuration(elapsedMs, t)}
@@ -166,6 +214,9 @@ export function ChatView({
   // Workspace root off the session list row: path summaries display relative to it.
   const cwd = useSessions(s => s.byId[sessionId]?.cwd)
   const running = useSession(s => s.running)
+  // Download-style progress readout: chars of the newest assistant node while
+  // it streams; 0 between steps so the readout falls back to the plain label.
+  const streamingChars = useSession(s => runningAssistantChars(s.chat.order, s.chat.nodes))
   const openState = useSession(s => s.openState)
   const openError = useSession(s => s.openError)
   const hasMore = useSession(s => s.hasMore)
@@ -450,7 +501,7 @@ export function ChatView({
               double-render the same wait. */}
           {/* Turn-level loading signal: rides the whole running turn (first-token
               wait, tool execution, streaming) so it never flickers per step. */}
-          {running && <TurnStatus startTime={runningTurnStart} t={t} />}
+          {running && <TurnStatus startTime={runningTurnStart} streamingChars={streamingChars} t={t} />}
           {pendingSteering.map(item => (
             <PendingSteeringBubble
               key={item.id}

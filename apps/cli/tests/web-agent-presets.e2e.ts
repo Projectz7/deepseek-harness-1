@@ -216,12 +216,43 @@ describe('the shipped Web composition', () => {
     }
   })
 
-  it('supplies both shipped presets, and only those, from the system root', async () => {
+  it('supplies every shipped preset, and only those, from the system root', async () => {
     const listed = await ctx.agentPresets.list()
 
-    expect(listed.map(preset => preset.id).sort()).toEqual(['code', 'cordis', 'minimal', 'standard'])
+    expect(listed.map(preset => preset.id).sort()).toEqual([
+      'autonomous', 'code', 'cordis', 'fabrica', 'minimal', 'standard', 'super-autonomous',
+    ])
     expect(listed.every(preset => preset.trust === 'system')).toBe(true)
     expect(ctx.agentPresets.defaultId).toBe('standard')
+  })
+
+  it('composes the factory agent from `fabrica`', async () => {
+    const handle = await ctx.agents.create({
+      sessionId: SessionId('preset-fabrica'),
+      setup: agentCtx => ctx.agentPresets.mount(agentCtx, 'fabrica').then(() => undefined),
+    })
+    try {
+      // The factory's own spine: the cycle tool, the session routines, and the
+      // history the morning report reads. Everything platform-varying (bash
+      // vs pwsh) is asserted by the other presets' tests.
+      expect(toolNames(ctx, handle.agent)).toEqual(expect.arrayContaining([
+        'fabrica', 'schedule_create', 'schedule_list', 'schedule_delete',
+        'session_search', 'session_event_search',
+        'skill', 'subagent', 'subagent_fork', 'workflow', 'todo_write', 'ask_user_question',
+      ]))
+      expect(toolNames(ctx, handle.agent)).not.toContain('ralph')
+
+      const assembly = await ctx.systemPrompt.assemble({ scope: handle.agent })
+      const persona = assembly.sections.find(section => section.name === 'deployment:persona')?.text ?? ''
+      // The factory identity, its long-term memory duty, and the deliberate
+      // complexity route table — the three paragraphs the persona carries.
+      expect(persona).toContain('Lyora Kai')
+      expect(persona).toContain('FABRICA-MEMORIA.md')
+      expect(persona).toContain('nvidia/nemotron-3.5-lightning-30b-a3b')
+      expect(persona).toContain('dispatch deliberado, nunca failover')
+    } finally {
+      await handle.dispose()
+    }
   })
 
   it('composes the full agent from `standard`', async () => {

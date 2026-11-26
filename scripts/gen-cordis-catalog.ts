@@ -625,6 +625,8 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   WorkflowAgentEndInfo: 'event-local snapshot is owned by packages/workflow/workflow/src/index.ts',
   WorkflowAgentInfo: 'event-local snapshot is owned by packages/workflow/workflow/src/index.ts',
   WorkflowResultInfo: 'event-local snapshot is owned by packages/workflow/workflow/src/index.ts',
+  BrowserTabHandle: 'service-local tab handle is owned by packages/browser/browser/src/index.ts',
+  ScreenHandle: 'service-local sharing handle is owned by packages/screen/screen-capture/src/index.ts',
 }
 
 /** Repository data policy consumed by the Cordis catalog projector. */

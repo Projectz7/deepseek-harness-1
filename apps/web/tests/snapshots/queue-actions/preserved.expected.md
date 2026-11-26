@@ -20,6 +20,8 @@
 - text: Stopped
 - button "Copy":
   - img
+- button "Ouvir":
+  - img
 - button "Good response":
   - img
 - button "Bad response":
@@ -50,6 +52,9 @@
 - button "Commands":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
+- button "Conversa por voz"
+- button "Capturar tela"
+- button "Tirar foto da câmera"
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

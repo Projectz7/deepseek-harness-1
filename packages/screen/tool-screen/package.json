@@ -8,7 +8,7 @@
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
   "exports": { ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" }, "./package.json": "./package.json" },
-  "files": ["lib"],
+  "files": ["lib/index.js", "lib/invariant.js", "lib/types/**/*.d.ts"],
   "scripts": { "build": "tsc -p tsconfig.json", "test": "vitest run", "typecheck": "tsc -b" },
   "license": "MIT",
   "dependencies": {

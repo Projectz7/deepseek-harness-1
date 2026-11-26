@@ -16,6 +16,7 @@ import SubagentRuntime from '@deepseek-ai/dsh-subagent'
 import type { SubagentStartRequest } from '@deepseek-ai/dsh-subagent'
 import LocalJobRegistry from '@deepseek-ai/dsh-jobs-local'
 import * as SubagentSpawn from '@deepseek-ai/dsh-subagent-spawn-in-process'
+import SubagentExecutor from '@deepseek-ai/dsh-subagent-executor'
 import * as ToolTasks from '@deepseek-ai/dsh-tool-jobs'
 import { MockAdapter, textResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 import * as mock from './scripted-provider.ts'
@@ -100,12 +101,12 @@ describe('dsh-tool-subagent', () => {
     expect(text(result)).toBe('child says hi')
   })
 
-  it('exposes description + prompt + run_in_background to the model (no provider/type parameter)', async () => {
+  it('exposes description + prompt + run_in_background + the route pair to the model', async () => {
     const ctx = await setup({ provider: 'mock' })
     const schema = ctx.tools.schemas().find(s => s.name === 'subagent')
     expect(schema).toBeDefined()
     const props = (schema!.parameters as { properties?: Record<string, unknown> }).properties ?? {}
-    expect(Object.keys(props).sort()).toEqual(['description', 'prompt', 'run_in_background'])
+    expect(Object.keys(props).sort()).toEqual(['description', 'model', 'prompt', 'provider', 'run_in_background'])
     expect(schema!.description).toContain('job_output')
   })
 
@@ -113,7 +114,7 @@ describe('dsh-tool-subagent', () => {
     const ctx = await setup({ provider: 'mock', enableRunInBackground: false })
     const schema = ctx.tools.schemas().find(s => s.name === 'subagent')
     const props = (schema!.parameters as { properties?: Record<string, unknown> }).properties ?? {}
-    expect(Object.keys(props).sort()).toEqual(['description', 'prompt'])
+    expect(Object.keys(props).sort()).toEqual(['description', 'model', 'prompt', 'provider'])
     expect(schema!.description).not.toContain('job_output')
   })
 
@@ -274,6 +275,133 @@ describe('dsh-tool-subagent', () => {
 
     await callSubagent(ctx, { description: 'd', prompt: 'p' })
     expect(seen?.agentOptions).toEqual({ model: 'child-model' })
+  })
+
+  it('routes a per-call provider/model pair over configured agentOptions', async () => {
+    // The user naming a brain for this work is the most explicit choice, so it
+    // beats the composition's own pin; without an llm registry the pair passes
+    // through raw (the child's first request owns availability diagnostics).
+    let seen: { agentOptions?: { provider?: string; model?: string } } | undefined
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    ctx.subagents.registerProvider({
+      name: 'capture-route',
+      capabilities: { outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
+      inheritsParentContext: false,
+      start: async (request) => {
+        seen = request
+        return {
+          id: SessionId('capture-route-child'),
+          localAgent: undefined,
+          result: Promise.resolve({ output: [{ type: 'text', text: 'ok' }], stopReason: 'completed' as const }),
+          dispose: async () => {},
+        }
+      },
+    })
+    await ctx.plugin(tool, {
+      provider: 'capture-route',
+      agentOptions: { provider: 'pinned', model: 'pinned-model' },
+      maxDepth: 'provider-managed',
+    })
+
+    await callSubagent(ctx, { description: 'd', prompt: 'p', provider: 'nvidia', model: 'z-ai/glm-5.3' })
+    expect(seen?.agentOptions).toEqual({ provider: 'nvidia', model: 'z-ai/glm-5.3' })
+    await ctx.fiber.dispose()
+  })
+
+  it('falls back to the deployment executor selection when the call names no brain', async () => {
+    let seen: { agentOptions?: { provider?: string; model?: string } } | undefined
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    await ctx.plugin(SubagentExecutor, { provider: 'nvidia', model: 'z-ai/glm-5.3' })
+    ctx.subagents.registerProvider({
+      name: 'capture-exec',
+      capabilities: { outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
+      inheritsParentContext: false,
+      start: async (request) => {
+        seen = request
+        return {
+          id: SessionId('capture-exec-child'),
+          localAgent: undefined,
+          result: Promise.resolve({ output: [{ type: 'text', text: 'ok' }], stopReason: 'completed' as const }),
+          dispose: async () => {},
+        }
+      },
+    })
+    await ctx.plugin(tool, { provider: 'capture-exec', maxDepth: 'provider-managed' })
+
+    await callSubagent(ctx, { description: 'd', prompt: 'p' })
+    expect(seen?.agentOptions).toEqual({ provider: 'nvidia', model: 'z-ai/glm-5.3' })
+    await ctx.fiber.dispose()
+  })
+
+  it('keeps configured agentOptions above the executor selection', async () => {
+    // An explicit per-composition pin is a narrower decision than the
+    // deployment-wide picker; the executor never overrides it.
+    let seen: { agentOptions?: { provider?: string; model?: string } } | undefined
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    await ctx.plugin(SubagentExecutor, { provider: 'nvidia', model: 'z-ai/glm-5.3' })
+    ctx.subagents.registerProvider({
+      name: 'capture-pin',
+      capabilities: { outputSchema: false, depthLimit: false, toolFilter: false, persona: false },
+      inheritsParentContext: false,
+      start: async (request) => {
+        seen = request
+        return {
+          id: SessionId('capture-pin-child'),
+          localAgent: undefined,
+          result: Promise.resolve({ output: [{ type: 'text', text: 'ok' }], stopReason: 'completed' as const }),
+          dispose: async () => {},
+        }
+      },
+    })
+    await ctx.plugin(tool, {
+      provider: 'capture-pin',
+      agentOptions: { provider: 'pinned', model: 'pinned-model' },
+      maxDepth: 'provider-managed',
+    })
+
+    await callSubagent(ctx, { description: 'd', prompt: 'p' })
+    expect(seen?.agentOptions).toEqual({ provider: 'pinned', model: 'pinned-model' })
+    await ctx.fiber.dispose()
+  })
+
+  it('rejects half a route pair at dispatch, naming what the model must fix', async () => {
+    const ctx = await setup({ provider: 'mock' })
+    const onlyProvider = await callSubagent(ctx, { description: 'd', prompt: 'p', provider: 'nvidia' })
+    expect(onlyProvider.isError).toBe(true)
+    expect(text(onlyProvider)).toContain('must name both the provider route and the model id')
+    const onlyModel = await callSubagent(ctx, { description: 'd', prompt: 'p', model: 'z-ai/glm-5.3' })
+    expect(onlyModel.isError).toBe(true)
+    expect(text(onlyModel)).toContain('must name both the provider route and the model id')
+  })
+
+  it('route-validates a named pair when an llm registry is composed', async () => {
+    // An unknown route fails THIS dispatch with the registry's own message,
+    // not inside the child's first request.
+    const ctx = new Context()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    ctx.provide('llm', {
+      resolveCallConfig: async (selection: { provider: string; model: string }) => {
+        if (selection.provider === 'no-such-route') throw new Error('provider route "no-such-route" is not registered')
+        return selection
+      },
+    } as never)
+    await mock.mountScriptedProvider(ctx, { name: 'mock' })
+    await ctx.plugin(tool, { provider: 'mock', maxDepth: 'provider-managed' })
+    const unknown = await callSubagent(ctx, { description: 'd', prompt: 'p', provider: 'no-such-route', model: 'no-such-model' })
+    expect(unknown.isError).toBe(true)
+    expect(text(unknown)).toContain('provider route "no-such-route" is not registered')
+    await ctx.fiber.dispose()
   })
 
   it('defaults toolName and omits agentOptions when apply() is called directly (schema bypass)', async () => {

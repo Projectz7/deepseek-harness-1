@@ -20,21 +20,18 @@
   - img
   - img
   - text: "Think The user wants me to write a single `run_code` program that:"
-- button "Code Run bash echo and catch missing file read":
+- text: Failed
+- 'button "Code Error: code run failed (exception): TypeError: tools.bash is not a function"':
   - img
-  - img
-  - text: Code Run bash echo and catch missing file read
-- img
-- text: Bash Echo CODE_ROUND_OK Failed
-- 'button "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"':
-  - img
-  - text: "Read Error: cannot read \"{{cwd}}/workspace/missing.txt\": not found"
+  - text: "Code Error: code run failed (exception): TypeError: tools.bash is not a function"
 - button "Think The program ran successfully. Let me now reply DONE as instructed.":
   - img
   - img
   - text: Think The program ran successfully. Let me now reply DONE as instructed.
 - paragraph: DONE
 - button "Copy":
+  - img
+- button "Ouvir":
   - img
 - button "Good response":
   - img
@@ -47,6 +44,9 @@
 - button "Commands":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
+- button "Conversa por voz"
+- button "Capturar tela"
+- button "Tirar foto da câmera"
 - button "Select model, current DeepSeek-V4-Flash":
   - text: DeepSeek-V4-Flash
   - img

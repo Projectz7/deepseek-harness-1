@@ -27,9 +27,11 @@ export interface ScreenCaptureOutcome {
 }
 
 /** Host signature of the capture capability other consumers type against. */
+export interface ScreenCaptureRegion { x: number; y: number; width: number; height: number }
+
 export interface ScreenCapture {
-  /** Capture one full-screen PNG frame of the primary display. */
-  capture(options?: { signal?: AbortSignal; maxSide?: number }): Promise<ScreenCaptureOutcome>
+  /** Capture one PNG frame of the primary display (full or cropped to a region). */
+  capture(options?: { signal?: AbortSignal; maxSide?: number; region?: ScreenCaptureRegion }): Promise<ScreenCaptureOutcome>
 }
 
 /**
@@ -103,19 +105,30 @@ function requireNumber(record: Record<string, unknown>, name: string): number {
  * @param maxSide - optional interior bound; the bitmap scales down proportionally when either side exceeds it.
  * @returns the script text.
  */
-export function screenshotScript(path: string, maxSide?: number): string {
+export function screenshotScript(path: string, maxSide?: number, region?: ScreenCaptureRegion): string {
   const quotedPath = path.replace(/'/g, "''")
   return [
     "$ErrorActionPreference = 'Stop'",
     "$ProgressPreference = 'SilentlyContinue'",
     'Add-Type -AssemblyName System.Windows.Forms',
     'Add-Type -AssemblyName System.Drawing',
-    '$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds',
-    '$outW = [int]$bounds.Width; $outH = [int]$bounds.Height',
-    'try {',
-    '  $raw = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height',
-    '  $source = [System.Drawing.Graphics]::FromImage($raw)',
-    '  try { $source.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $raw.Size) } finally { $source.Dispose() }',
+    ...(region === undefined
+      ? [
+        '$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds',
+        '$outW = [int]$bounds.Width; $outH = [int]$bounds.Height',
+        'try {',
+        '  $raw = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height',
+        '  $source = [System.Drawing.Graphics]::FromImage($raw)',
+        '  try { $source.CopyFromScreen($bounds.X, $bounds.Y, 0, 0, $raw.Size) } finally { $source.Dispose() }',
+      ]
+      : [
+        `$rx = [int]${region.x}; $ry = [int]${region.y}; $rw = [int]${region.width}; $rh = [int]${region.height}`,
+        '$outW = $rw; $outH = $rh',
+        'try {',
+        '  $raw = New-Object System.Drawing.Bitmap $rw, $rh',
+        '  $source = [System.Drawing.Graphics]::FromImage($raw)',
+        '  try { $source.CopyFromScreen($rx, $ry, 0, 0, $raw.Size) } finally { $source.Dispose() }',
+      ]),
     ...(maxSide === undefined ? [] : [
       `  if ($outW -gt ${maxSide} -or $outH -gt ${maxSide}) {`,
       `    $outW = ${maxSide}`,
@@ -159,12 +172,15 @@ export class ScreenCaptureService extends Service implements ScreenCapture {
  * @returns the file path, raster metadata, and encoded bytes.
  * @throws a model-visible error when the host is not Windows or the capture failed.
  */
-  async capture(options: { signal?: AbortSignal; maxSide?: number } = {}): Promise<ScreenCaptureOutcome> {
+  async capture(options: { signal?: AbortSignal; maxSide?: number; region?: ScreenCaptureRegion } = {}): Promise<ScreenCaptureOutcome> {
     if (process.platform !== 'win32') {
       throw new Error('screen_capture requires a Windows host; this platform has no PowerShell screen capture')
     }
     const path = join(tmpdir(), `dsh-screen-${randomUUID()}.png`)
-    const record = parsePowerShellJson(await runPowershell(screenshotScript(path, options.maxSide), { signal: options.signal }))
+    const record = parsePowerShellJson(await runPowershell(
+      screenshotScript(path, options.maxSide, options.region),
+      { signal: options.signal },
+    ))
     const [width, height] = [requireNumber(record, 'width'), requireNumber(record, 'height')]
     await stat(path) // fail loud if the script claimed success without writing
     return { path, width, height, bytes: await readFile(path) }

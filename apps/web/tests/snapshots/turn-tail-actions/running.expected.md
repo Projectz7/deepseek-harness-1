@@ -27,7 +27,7 @@
   - img
   - text: Bash Print alpha to stdout
 - paragraph: partial
-- status: Deep diving...
+- status: 深度工作中…
 - textbox "Message the agent"
 - button "Commands":
   - img

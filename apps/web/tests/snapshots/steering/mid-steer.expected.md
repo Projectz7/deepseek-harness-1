@@ -25,7 +25,7 @@
   - img
   - img
   - text: Ask question waiting
-- status: Deep diving...
+- status: Deep diving... 0% · 34/16.4K tok · {{throughput}} tok/s · ~{{duration}}
 - text: "Interjection: include the word BANANA in your final reply."
 - button "Copy":
   - img

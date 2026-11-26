@@ -4,6 +4,8 @@
   - option "export Download this Session log as a ZIP archive"
   - option "feedback record feedback about this session"
   - option "goal set or view the goal for a long-running task"
+  - option "memory read or append to the project memory file (MEMORY.md)"
   - option "permission Switch the permission preset (sandbox mode + approval policy)"
   - option "plan Enter or leave plan mode"
+  - option "plugins enable/disable tools to reduce prompt size; load/unload Jarvis extensions (tela, navegador, desktop) after open"
   - option "model Select the model for this conversation"

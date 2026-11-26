@@ -518,6 +518,23 @@
         "zod"
       ]
     },
+    "packages/interaction/command-plugins": {
+      "entry": [
+        "tests/fixtures/plugins-driver.ts",
+        "tests/**/*.e2e.ts"
+      ],
+      "project": [
+        "src/**/*.ts",
+        "tests/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "@deepseek-ai/dsh-browser",
+        "@deepseek-ai/dsh-screen-capture",
+        "@deepseek-ai/dsh-tool-browser",
+        "@deepseek-ai/dsh-tool-desktop-control",
+        "@deepseek-ai/dsh-tool-screen"
+      ]
+    },
     "packages/examples/jsonrpc-demo": {
       "project": [
         "src/**/*.ts"

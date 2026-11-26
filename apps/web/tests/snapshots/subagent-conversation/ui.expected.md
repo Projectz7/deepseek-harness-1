@@ -28,6 +28,8 @@
 - paragraph: Event sourcing is a pattern where all changes to an application's state are stored as an immutable, append-only sequence of events, rather than persisting only the current state, enabling full auditability, temporal queries, and event-driven architectures.
 - button "Copy":
   - img
+- button "Ouvir":
+  - img
 - button "Good response":
   - img
 - button "Bad response":
@@ -44,6 +46,8 @@
 - paragraph: Event sourcing is a pattern where all changes to an application's state are stored as an immutable, append-only sequence of events, rather than persisting only the current state, enabling full auditability, temporal queries, and event-driven architectures.
 - button "Copy":
   - img
+- button "Ouvir":
+  - img
 - button "Good response":
   - img
 - button "Bad response":
@@ -55,6 +59,9 @@
 - button "Commands":
   - img
 - 'button "Access mode, current: Custom"': Custom
+- button "Conversa por voz"
+- button "Capturar tela"
+- button "Tirar foto da câmera"
 - button "6% of context used"
 - button "Send message" [disabled]
 - text: 2 turns · 2 steps LLM {{duration}} TTFT avg {{duration}} · {{throughput}} tok/s Cache hit 99% Input 15.6K tok · Output 158 tok

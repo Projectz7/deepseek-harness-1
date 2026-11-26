@@ -23,6 +23,8 @@
 - paragraph: WORKFLOW_DONE
 - button "Copy":
   - img
+- button "Ouvir":
+  - img
 - button "Good response":
   - img
 - button "Bad response":

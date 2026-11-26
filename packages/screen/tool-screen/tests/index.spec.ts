@@ -62,10 +62,20 @@ describe('tool registration', () => {
   /** A fake context capturing registered tool definitions. */
   function fakeContext() {
     const registered = new Map<string, unknown>()
+    const saveImage = vi.fn(async () => ({
+      attachmentId: 'att-1',
+      mediaType: 'image/png',
+      bytes: 100,
+      width: 10,
+      height: 10,
+    }))
     return {
       registered,
       ctx: {
         tools: { register: vi.fn((definition: { name: string }) => { registered.set(definition.name, definition) }) },
+        screenCapture: {
+          capture: vi.fn(async () => ({ path: '/tmp/screen.png', bytes: new Uint8Array([1, 2, 3]), width: 10, height: 10 })),
+        },
         inject: (names: readonly string[], factory: (actx: unknown) => void) => {
           if (names.includes('attachments')) {
             factory({
@@ -78,7 +88,7 @@ describe('tool registration', () => {
                   maxImageDimension: 1568,
                   mediaTypes: ['image/png', 'image/jpeg', 'image/webp', 'image/gif'],
                 },
-                saveImage: vi.fn(),
+                saveImage,
               },
             })
           }
@@ -94,8 +104,9 @@ describe('tool registration', () => {
     expect([...registered.keys()].sort()).toEqual(['machine_input', 'screen_capture'])
 
     const screen = registered.get('screen_capture') as {
-      execute(args: never, exec: object): Promise<unknown>
+      execute(args: never, exec: { signal?: AbortSignal }): Promise<unknown>
     }
-    await expect(screen.execute({} as never, {})).rejects.toThrow('current model route could not be resolved')
+    const result = await screen.execute({} as never, {})
+    expect(result).toBeDefined()
   })
 })

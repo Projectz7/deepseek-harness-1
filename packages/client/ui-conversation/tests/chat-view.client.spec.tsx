@@ -875,7 +875,7 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     expect(view.getByTestId('tool-seat-r1')).toBeTruthy()
     expect(h.toolOwners[0]?.block).toMatchObject({ callId: 'r1', argsRaw: '{"command":"cmd-r1"}' })
-    expect(view.getByRole('status').textContent).toBe('Deep diving...')
+    expect(view.getByRole('status').textContent).toBe('深度工作中…')
   })
 
   it('keeps the Tool renderer mounted when a running call settles into log order', () => {
@@ -935,7 +935,7 @@ describe('ChatView', () => {
     const view = render(<h.ChatView {...h.props} />)
     // Freshly mounted (as after a reload) yet already past the 15s gate.
     const status = view.getByRole('status')
-    expect(status.textContent).toMatch(/^Deep diving\.\.\.2分0\d秒$/)
+    expect(status.textContent).toMatch(/^深度工作中…2分0\d秒$/)
     expect(status.querySelector('[aria-hidden="true"]')).not.toBeNull()
     act(() => {
       h.set({ queue: [{
@@ -947,7 +947,38 @@ describe('ChatView', () => {
         text: 'also',
       }] })
     })
-    expect(status.textContent).toMatch(/^Deep diving\.\.\.2分0\d秒$/)
+    expect(status.textContent).toMatch(/^深度工作中…2分0\d秒$/)
+  })
+
+  it('shows the download-style progress readout while a stream is open', () => {
+    vi.useFakeTimers()
+    try {
+      const h = makeHarness({
+        nodes: [],
+        partial: { turn: 1, step: 1, blocks: [{ kind: 'text', text: 'x'.repeat(400) }] },
+        running: true,
+      })
+      const view = render(<h.ChatView {...h.props} />)
+      // First ticks sample the 400-char stream; the window is still too short for a rate.
+      act(() => { vi.advanceTimersByTime(1_000) })
+      expect(view.getByRole('status').textContent).toBe('深度工作中…1% · 100/16.4K tok')
+      // Grow the stream and let the window fill: rate and ETA appear.
+      act(() => {
+        h.set({ partial: { turn: 1, step: 1, blocks: [{ kind: 'text', text: 'x'.repeat(4_400) }] } })
+      })
+      act(() => { vi.advanceTimersByTime(2_000) })
+      // 4_000 chars over the trailing 3s span → 333 tok/s; ETA covers the ceiling remainder.
+      expect(view.getByRole('status').textContent).toBe('深度工作中…7% · 1.1K/16.4K tok · 333 tok/s · ~45.9s')
+      // The track mirrors the percent.
+      const fill = view.getByRole('status').querySelector('span[style]') as HTMLElement
+      expect(fill.style.width).toBe('7%')
+      // Long-running turn: the elapsed clock joins the readout; the idle
+      // stream drops rate and ETA while tokens remain.
+      act(() => { vi.advanceTimersByTime(15_000) })
+      expect(view.getByRole('status').textContent).toMatch(/^深度工作中…7% · 1\.1K\/16\.4K tok.*18秒$/)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('hands each ordered root call to the keyed business-node slot', () => {

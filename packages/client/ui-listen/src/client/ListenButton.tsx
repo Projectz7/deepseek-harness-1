@@ -16,9 +16,9 @@ export type ListenButtonProps =
 function pickVoice(): SpeechSynthesisVoice | null {
   const voices = window.speechSynthesis.getVoices()
   if (voices.length === 0) return null
-  const ptBR = voices.find((v) => v.lang === 'pt-BR' || v.lang === 'pt_BR')
+  const ptBR = voices.find(v => v.lang === 'pt-BR' || v.lang === 'pt_BR')
   if (ptBR !== undefined) return ptBR
-  const pt = voices.find((v) => v.lang.startsWith('pt'))
+  const pt = voices.find(v => v.lang.startsWith('pt'))
   if (pt !== undefined) return pt
   return voices[0] ?? null
 }
@@ -33,13 +33,14 @@ export function ListenButton({ messageId, useSession, t }: ListenButtonProps) {
     utterRef.current = null
   }, [])
 
-  useEffect(() => { return () => { window.speechSynthesis.cancel() } }, [])
+  useEffect(() => { return () => { if (typeof window.speechSynthesis !== 'undefined') window.speechSynthesis.cancel() } }, [])
+
+  // Read in render: the bound selector is a uSES hook, so event handlers
+  // must close over the snapshot instead of calling the hook.
+  const snap = useSession(s => s)
 
   const extractText = useCallback((): string => {
-    const snap = useSession((s) => s)
-    if (snap === undefined) return ''
     const nodes = snap.nodes
-    if (nodes === undefined) return ''
     for (const node of Object.values(nodes)) {
       if (node.kind !== 'assistant') continue
       // The slot's messageId comes from the `assistant/message` event; the
@@ -49,13 +50,13 @@ export function ListenButton({ messageId, useSession, t }: ListenButtonProps) {
       const blocks = asst.blocks
       if (blocks === undefined) return ''
       return blocks
-        .filter((b) => b.kind === 'text' && typeof b.text === 'string')
-        .map((b) => (b as { text: string }).text)
+        .filter(b => b.kind === 'text' && typeof b.text === 'string')
+        .map(b => (b as { text: string }).text)
         .join(' ')
         .trim()
     }
     return ''
-  }, [messageId, useSession])
+  }, [messageId, snap])
 
   const onClick = useCallback(() => {
     if (speaking) { stop(); return }

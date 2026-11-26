@@ -1,0 +1,38 @@
+diff --git a/dist/MsEdgeTTS.js b/dist/MsEdgeTTS.js
+index e7cc9c74da1725591be6c43c40ea49deb3f6308e..86ada6989303b48d0bf85197906652427c02c70e 100644
+--- a/dist/MsEdgeTTS.js
++++ b/dist/MsEdgeTTS.js
+@@ -97,7 +97,7 @@ class MsEdgeTTS {
+     static async getSynthUrl() {
+         const req_id = MsEdgeTTS.generateUUID(); // Generate the request ID
+         const secMsGEC = await MsEdgeTTS.generateSecMsGec(this.TRUSTED_CLIENT_TOKEN);
+-        return `${this.WSS_URL}?TrustedClientToken=${this.TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${secMsGEC}&Sec-MS-GEC-Version=1-143.0.3650.96&ConnectionId=${req_id}`;
++        return `${this.WSS_URL}?TrustedClientToken=${this.TRUSTED_CLIENT_TOKEN}&Sec-MS-GEC=${secMsGEC}&Sec-MS-GEC-Version=1-143.0.3650.75&ConnectionId=${req_id}`;
+     }
+     _initClient() {
+         if (this._clientInit)
+@@ -125,7 +125,13 @@ class MsEdgeTTS {
+         const options = {
+             headers: {
+                 "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
+-                "Origin": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold"
++                "Accept-Encoding": "gzip, deflate, br, zstd",
++                "Accept-Language": "en-US,en;q=0.9",
++                "Pragma": "no-cache",
++                "Cache-Control": "no-cache",
++                "Origin": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
++                "Sec-WebSocket-Version": "13",
++                "Cookie": `muid=${MsEdgeTTS.generateMuid()};`
+             }
+         };
+         const ws = this._ws = this._isBrowser
+@@ -242,6 +248,9 @@ class MsEdgeTTS {
+             return v.toString(16);
+         });
+     }
++    static generateMuid() {
++        return MsEdgeTTS.generateUUID().replaceAll('-', '').toUpperCase();
++    }
+     static async generateSecMsGec(trustedClientToken) {
+         const ticks = Math.floor(Date.now() / 1000) + 11644473600;
+         const rounded = ticks - (ticks % 300);

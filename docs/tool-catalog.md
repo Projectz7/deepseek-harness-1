@@ -27,6 +27,10 @@ This table connects model-visible tool names to the plugin package and service s
 | `@deepseek-ai/dsh-tool-fs` | `edit`, `read`, `read_image`, `write` | `ctx.tools`, `ctx.fs`, `ctx.systemPrompt`, `ctx.attachments (image-tool registration)`, `ctx.llm + an image-capable route (image-tool execution)` | `tool/call`, `fs/write-intent or fs/edit-intent for mutations`, `fs/observed after read presence/absence or successful file operation`, `durable attachment (read_image)`, `tool/result` | - | The read-before-write/edit policy is added by `@deepseek-ai/dsh-fs-observation-policy` (an `fs/*` event-gate plugin, no schema change); a deployment that loads these tools is expected to also load it. The image tool is not registered without `ctx.attachments`; its schema is route-independent, and execution refuses unless the exact routed model declares image input. |
 | `@deepseek-ai/dsh-tool-fs-search` | `glob`, `grep` | `ctx.tools`, `ctx.subprocess`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | glob and grep are unconditional discovery tools that spawn the packaged ripgrep binary (`@vscode/ripgrep`) through ctx.subprocess as ordinary foreground calls (never background jobs) — no host `rg` install and no shell layer. The catalog uses `sampleOverCapGlobResults: true`; deployments must choose that behavior explicitly. Capped results save the complete formatted list through the optional ctx.spillStore backend; returned locators are follow-up-readable/searchable when the backend exposes local paths in co-located deployments. |
 | `@deepseek-ai/dsh-tool-terminal` | `terminal_close`, `terminal_list`, `terminal_open`, `terminal_read`, `terminal_send`, `terminal_signal` | `ctx.tools`, `ctx.terminals`, `ctx.systemPrompt`, `ctx.jobs at call time for run_in_background` | `tool/call`, `tool/result` | - | The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema. |
+| `@deepseek-ai/dsh-tool-fabrica` | `fabrica` | `ctx.tools`, `ctx.workflowEngine`, `ctx.subagents`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents every fresh cycle)` | `tool/call`, `tool/result`, `workflow and child session events during execution` | - | A fixed foreground workflow starts one fresh structured worker per factory cycle over the persisted FABRICA-PLANO/ESTADO/RELATORIO files; the model selects only the directive and an optional cycle cap. |
+| `@deepseek-ai/dsh-tool-browser` | `browser_navigate`, `site_explorer` | `ctx.tools`, `ctx.browser` | `tool/call`, `tool/result` | - | site_explorer acts on the tab the user attached through the picker; without an attached tab or CDP endpoint it returns a scaffold string instead of changing the schema. |
+| `@deepseek-ai/dsh-tool-screen` | `screen_capture` | `ctx.tools`, `ctx.screenCapture` | `tool/call`, `tool/result` | - | screen_capture reports on the tab/window handle the user picked; without a selected handle it returns a scaffold string instead of changing the schema. |
+| `@deepseek-ai/dsh-tool-desktop-control` | `desktop_control` | `ctx.tools` | `tool/call`, `tool/result` | - | desktop_control queues a logged scaffold action per call; the OS input helper is deferred, so every result states that the action is queued. |
 | `@deepseek-ai/dsh-tool-goal` | `create_goal`, `get_goal`, `update_goal` | `ctx.tools`, `ctx.agents`, `ctx.goals`, `ctx.systemPrompt`, `a calling Agent in an authorized open turn` | `tool/call`, `goal/change for mutations`, `tool/result` | - | create, edit, pause, and resume require direct-human root authority; complete and blocked also accept the exact current goal round. The default blocked lower bound is three admitted rounds. |
 | `@deepseek-ai/dsh-schedule` | `schedule_create`, `schedule_delete`, `schedule_list` | `ctx.tools`, `ctx.sessions`, `Session persistence`, `a future live root Agent` | `tool/call`, `schedule/change create or delete`, `tool/result` | - | Registered only inside live root Agent scopes created after the opt-in Schedule plugin loads. Version 1 accepts after_seconds, explicit absolute at, and bounded fixed-rate every_seconds, and discloses session-local delivery; management reads and mutations require the shared Session persistence barrier. |
 | `@deepseek-ai/dsh-tool-lsp` | `lsp` | `ctx.tools`, `ctx.lsp`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | The lsp tool keeps provider selection and language-server subprocesses behind ctx.lsp, so its model-visible schema stays stable across providers. Requires a registered provider (e.g. `@deepseek-ai/dsh-lsp-stdio`) at runtime; without one, a query returns the structured `LSP_UNAVAILABLE` error rather than changing the schema. |
@@ -967,6 +971,206 @@ Source: [`packages/terminal/tool-terminal/src/index.ts`](../packages/terminal/to
 
 The six terminal tools are opt-in and complement one-shot shell/filesystem tools. `terminal_send(run_in_background: true)` registers with `ctx.jobs`; TUI, named key sequences, BEL, resize, auto-start, and cross-agent sharing are absent from the schema.
 
+<a id="deepseek-aidsh-tool-fabrica"></a>
+
+## `@deepseek-ai/dsh-tool-fabrica`
+
+### `fabrica`
+
+Run a foreground factory loop toward one final-goal directive. Use when the direct human gives a one-time directive for the workspace and expects autonomous cycles to done, without per-step interaction. Each cycle opens a fresh worker with no parent conversation or prior worker session; the worker maintains FABRICA-PLANO.md, FABRICA-ESTADO.md, and FABRICA-RELATORIO.md at the workspace root, executes exactly one plan step, and verifies it before reporting. A worker asks for human input only for an ambiguous directive at a critical point, an architecture decision that changes the objective, or a destructive action outside the workspace. The call returns when a worker reports completion, needs human input, or hits a concrete blocker, or at the cycle limit.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "directive": {
+      "type": "string",
+      "description": "The one-time final-goal directive the factory loop cycles toward, verbatim."
+    },
+    "maxCycles": {
+      "type": "number",
+      "description": "Optional positive safe-integer cycle cap, bounded by the deployment ceiling."
+    }
+  },
+  "required": [
+    "directive"
+  ]
+}
+```
+
+Source: [`packages/workflow/tool-fabrica/src/index.ts`](../packages/workflow/tool-fabrica/src/index.ts)
+
+A fixed foreground workflow starts one fresh structured worker per factory cycle over the persisted FABRICA-PLANO/ESTADO/RELATORIO files; the model selects only the directive and an optional cycle cap.
+
+<a id="deepseek-aidsh-tool-browser"></a>
+
+## `@deepseek-ai/dsh-tool-browser`
+
+### `browser_navigate`
+
+Legacy alias for site_explorer (navigate/click/fill). Prefer site_explorer.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "navigate",
+        "click",
+        "fill",
+        "snapshot",
+        "console",
+        "source",
+        "evaluate"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "description": "URL for navigate"
+    },
+    "selector": {
+      "type": "string",
+      "description": "CSS selector for click/fill"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text for fill/evaluate"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+Source: [`packages/browser/tool-browser/src/index.ts`](../packages/browser/tool-browser/src/index.ts)
+
+### `site_explorer`
+
+Site Explorer: explore and act on any shared tab without API. Explore crawls forms/links/APIs for quick integration; act performs navigate/click/fill. Reuses your cookies via picker.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "explore",
+        "navigate",
+        "click",
+        "fill",
+        "snapshot",
+        "console",
+        "source",
+        "evaluate"
+      ]
+    },
+    "url": {
+      "type": "string",
+      "description": "URL for navigate/explore"
+    },
+    "selector": {
+      "type": "string",
+      "description": "CSS selector for click/fill"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text for fill/evaluate"
+    },
+    "goal": {
+      "type": "string",
+      "description": "Goal for explore (e.g., \"find checkout form\")"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+Source: [`packages/browser/tool-browser/src/index.ts`](../packages/browser/tool-browser/src/index.ts)
+
+site_explorer acts on the tab the user attached through the picker; without an attached tab or CDP endpoint it returns a scaffold string instead of changing the schema.
+
+<a id="deepseek-aidsh-tool-screen"></a>
+
+## `@deepseek-ai/dsh-tool-screen`
+
+### `screen_capture`
+
+Capture screenshot of the shared tab/window selected via picker (autonomous vision). Use region to crop.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "region": {
+      "type": "string",
+      "description": "Optional region x,y,w,h"
+    },
+    "pollIntervalMs": {
+      "type": "integer",
+      "description": "Poll interval for streaming"
+    }
+  }
+}
+```
+
+Source: [`packages/screen/tool-screen/src/index.ts`](../packages/screen/tool-screen/src/index.ts)
+
+screen_capture reports on the tab/window handle the user picked; without a selected handle it returns a scaffold string instead of changing the schema.
+
+<a id="deepseek-aidsh-tool-desktop-control"></a>
+
+## `@deepseek-ai/dsh-tool-desktop-control`
+
+### `desktop_control`
+
+Control desktop keyboard/mouse (autonomous). Requires sandbox disabled + user consent. Actions are audited.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": [
+        "click",
+        "type",
+        "scroll",
+        "shortcut"
+      ]
+    },
+    "x": {
+      "type": "integer",
+      "description": "X for click"
+    },
+    "y": {
+      "type": "integer",
+      "description": "Y for click"
+    },
+    "text": {
+      "type": "string",
+      "description": "Text to type"
+    },
+    "keys": {
+      "type": "string",
+      "description": "Shortcut keys"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+Source: [`packages/desktop/tool-desktop-control/src/index.ts`](../packages/desktop/tool-desktop-control/src/index.ts)
+
+desktop_control queues a logged scaffold action per call; the OS input helper is deferred, so every result states that the action is queued.
+
 <a id="deepseek-aidsh-tool-goal"></a>
 
 ## `@deepseek-ai/dsh-tool-goal`
@@ -1503,7 +1707,7 @@ The five read-only tools hide provider cursors and authorize every result from t
 
 ### `subagent`
 
-Delegate a self-contained task to a subagent (a separate agent that works in its own context) to offload focused, independent work — research, a scoped implementation, an analysis — so it does not consume this conversation's context. The subagent returns its result, not its intermediate steps. Give it a complete, standalone prompt: it does not see this conversation. This call waits for the result by default. Set `run_in_background: true` to return a job id; collect with `job_output` and stop with `job_kill`.
+Delegate a self-contained task to a subagent (a separate agent that works in its own context) to offload focused, independent work — research, a scoped implementation, an analysis — so it does not consume this conversation's context. The subagent returns its result, not its intermediate steps. Give it a complete, standalone prompt: it does not see this conversation. This call waits for the result by default. Set `run_in_background: true` to return a job id; collect with `job_output` and stop with `job_kill`. Pass `provider` and `model` together to run this delegation on a specific model — use this when the user names which AI should do the work; omit both to use the configured executor brain.
 
 ```json
 {
@@ -1516,6 +1720,14 @@ Delegate a self-contained task to a subagent (a separate agent that works in its
     "prompt": {
       "type": "string",
       "description": "The complete, self-contained task for the subagent. It does not share this conversation's context, so include everything it needs."
+    },
+    "provider": {
+      "type": "string",
+      "description": "Provider route id (e.g. nvidia) when this delegation must run on a specific model the user named. Pass together with `model`, exactly as the model catalog lists them; omit both to use the configured executor brain."
+    },
+    "model": {
+      "type": "string",
+      "description": "Model id (e.g. z-ai/glm-5.3) for the same purpose: pass together with `provider`, exactly as the model catalog lists them; omit both to use the configured executor brain."
     },
     "run_in_background": {
       "type": "boolean",

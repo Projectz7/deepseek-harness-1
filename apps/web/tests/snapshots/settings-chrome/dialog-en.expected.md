@@ -39,7 +39,14 @@
   - button "System" [pressed]:
     - img
     - text: System
+  - text: Falar respostas Com a conversa por voz ativa, lê em voz alta o resumo de cada resposta.
+  - button "Falando":
+    - text: Falando
+    - img
   - text: Enter behavior while busy Busy only; Cmd/Ctrl+Enter uses the other behavior
   - button "Queue":
     - text: Queue
     - img
+  - text: Voz neural (gratuita) As falas são sintetizadas pelo serviço gratuito da Edge no host; quando ele falha, a voz do navegador assume automaticamente.
+  - button "Voz neural" [pressed]
+  - button "Voz do navegador"

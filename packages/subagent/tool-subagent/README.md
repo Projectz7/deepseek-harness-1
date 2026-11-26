@@ -27,6 +27,15 @@ A foreground call passes the execution signal through startup and execution, awa
 | `toolFilter` | Per-child global-tool restriction; requires `toolFilter` capability. |
 | `maxDepth` | Absolute delegation-depth cap, default `3` (`0` forbids delegation); a numeric cap requires the `depthLimit` capability and fails the mount without it. `'provider-managed'` sends no cap for an out-of-process provider whose budget belongs to the child harness. The tool stays visible at the cap; each attempted start checks the calling agent's current depth and returns an errored tool result when rejected. |
 
+### Child model resolution
+
+Every call may name the brain this delegation runs on: the optional `provider` + `model` pair (both, exactly as the model catalog lists them). Resolution precedence, most explicit first:
+
+1. The call's own `provider`/`model` — the user naming an AI for this work; route-validated against a composed `llm` registry so an unknown route fails the dispatch, and rejected with a fixable message when only one half is passed.
+2. The instance's `agentOptions` — an explicit per-composition pin.
+3. The deployment's [`subagent-executor`](../subagent-executor/README.md) selection — the user-facing picker.
+4. Inheritance — the child keeps its parent's route (the in-process provider's `resolveChildAgentOptions`).
+
 ## Concurrency
 
 Foreground and background calls are concurrency-safe: sibling delegations in one assistant message overlap under the loop's rolling pool (`maxParallelToolCalls`), and results still commit in model order. Children work in their own sessions and a run never mutates the parent session; the one-shot background form's one parent-owned write — registering a Task — is a synchronous, commutative insertion that tolerates concurrent dispatch, so overlapping background calls acquire their job ids in dispatch-race order. Coordinating sibling workspace effects belongs to the model, exactly as it already does for background and continuable children. See the [parallel subagent Agent Note](../../../.agents/notes/implemented/feature/2026-08-09-parallel-subagent-delegations.md) and the [parallel tool-call Agent Note](../../../.agents/notes/implemented/feature/2026-07-10-parallel-tool-call-execution.md).

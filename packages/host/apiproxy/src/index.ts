@@ -14,9 +14,11 @@
 
 import { Context, Service } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import type {} from '@deepseek-ai/dsh-agent'
 import type {} from '@deepseek-ai/dsh-agent-default-model'
 import type { ApiProxy } from './api/index.ts'
 import { createApiProxy, DEFAULT_COLD_BLANK_PROBE_MAX_BYTES } from './api-proxy.ts'
+import { renderFabricaIAContext } from './fabrica-ia-context.ts'
 import {
   DEFAULT_SESSION_LOG_COMPRESSION_LEVEL,
   type SessionLogCompressionLevel,
@@ -115,6 +117,16 @@ export class ApiProxyService extends Service implements ApiProxy {
 
   constructor(ctx: Context, config: Config) {
     super(ctx, 'apiProxy')
+    // The Talker speaks the cycle in its `Fala:` line and the Thinker inherits
+    // the same fact when it delegates. The status is folded from the session's
+    // workspace at each assembly, so a completed step is visible next turn.
+    ctx.inject(['systemPrompt'], (scope: Context) => {
+      scope.systemPrompt.context({
+        name: 'fabrica-ia:status',
+        order: 105,
+        text: context => renderFabricaIAContext(context.agent?.session.header.cwd),
+      })
+    })
     const api = createApiProxy(ctx, {
       defaultModelSelection: () => ctx.agentDefaultModel.currentSelection(),
       cwd: process.cwd(),

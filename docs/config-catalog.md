@@ -861,7 +861,7 @@ Source: [`packages/hooks/hooks-codex/src/index.ts:44`](../packages/hooks/hooks-c
 
 ## `@deepseek-ai/dsh-host-apiproxy`
 
-Requires: `agentDefaultModel` · `agents` · `attachments` · `directoryPicker` · `llm` · `sessions` · `subagents` · `sessionQuery` · `tools` · `userQuestions` · `workspaceRegistry`
+Requires: `agentDefaultModel` · `agents` · `attachments` · `directoryPicker` · `llm` · `sessions` · `subagents` · `sessionQuery` · `tools` · `userQuestions` · `workspaceRegistry` · `browser`
 
 ```ts config-catalog
 /** Gateway plugin configuration. */
@@ -896,7 +896,7 @@ export interface Config {
   voiceTts?: boolean
   /**
    * The model-key rotator's read-only health endpoint the Fábrica widget
-   * digest probes; relocate it when the rotator does not listen on the
+   * status probes; relocate it when the rotator does not listen on the
    * pinned local port.
    * @default http://127.0.0.1:3082/health
    */
@@ -904,7 +904,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/host/apiproxy/src/index.ts:41`](../packages/host/apiproxy/src/index.ts)
+Source: [`packages/host/apiproxy/src/index.ts:43`](../packages/host/apiproxy/src/index.ts)
 
 <a id="deepseek-aidsh-host-directory-picker-browse"></a>
 
@@ -2743,7 +2743,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/fs/tool-fs/src/index.ts:25`](../packages/fs/tool-fs/src/index.ts)
+Source: [`packages/fs/tool-fs/src/index.ts:29`](../packages/fs/tool-fs/src/index.ts)
 
 <a id="deepseek-aidsh-tool-fs-search"></a>
 
@@ -2934,12 +2934,18 @@ Requires: `tools` · `screenCapture`
 
 ```ts config-catalog
 export interface Config {
-  /** Maximum characters kept in one screen_capture string result. */
+  /** Maximum characters kept in one machine_input string result. */
   maxOutputChars?: number
+  /** VLM model used to describe screenshots for text-only routes. */
+  visionModel?: string
+  /** VLM endpoint (OpenAI-compatible). */
+  visionBaseUrl?: string
+  /** Whether to describe screenshots via VLM (default true). */
+  describe?: boolean
 }
 ```
 
-Source: [`packages/screen/tool-screen/src/index.ts:13`](../packages/screen/tool-screen/src/index.ts)
+Source: [`packages/screen/tool-screen/src/index.ts:28`](../packages/screen/tool-screen/src/index.ts)
 
 <a id="deepseek-aidsh-tool-session-query"></a>
 

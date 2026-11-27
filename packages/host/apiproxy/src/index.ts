@@ -84,9 +84,13 @@ export interface Config {
  * project directory.
  */
 export class ApiProxyService extends Service implements ApiProxy {
+  // `browser` is deliberately absent: the web profile loads it on demand via
+  // `/plugins load`, and createApiProxy already reads it through optional
+  // `ctx.get('browser')`. A mandatory inject would keep the whole web boot
+  // pending whenever the extension was not activated.
   static inject = [
     'agentDefaultModel', 'agents', 'attachments', 'directoryPicker', 'llm', 'sessions', 'subagents', 'sessionQuery',
-    'tools', 'userQuestions', 'workspaceRegistry', 'browser',
+    'tools', 'userQuestions', 'workspaceRegistry',
   ]
 
   static Config: z<Config> = z.object({

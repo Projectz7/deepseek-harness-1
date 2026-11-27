@@ -15,6 +15,7 @@
 
 
 
+
 ## `@deepseek-ai/dsh-acp`
 
 需要：`agents`
@@ -956,7 +957,7 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-host-apiproxy`
 
-Requires: `agentDefaultModel` · `agents` · `attachments` · `directoryPicker` · `llm` · `sessions` · `subagents` · `sessionQuery` · `tools` · `userQuestions` · `workspaceRegistry` · `browser`
+Requires: `agentDefaultModel` · `agents` · `attachments` · `directoryPicker` · `llm` · `sessions` · `subagents` · `sessionQuery` · `tools` · `userQuestions` · `workspaceRegistry`
 
 ```ts config-catalog
 /** Gateway plugin configuration. */
@@ -3244,6 +3245,7 @@ export interface Config {
 Source: [`packages/screen/tool-screen/src/index.ts:28`](../packages/screen/tool-screen/src/index.ts)
 
 <a id="deepseek-aidsh-tool-session-query"></a>
+
 ## `@deepseek-ai/dsh-tool-session-query`
 
 需要：`tools` · `systemPrompt` · `sessionQuery`

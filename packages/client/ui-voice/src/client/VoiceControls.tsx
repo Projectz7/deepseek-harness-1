@@ -4,6 +4,7 @@ import type { InjectFace, PropsLocale, PropsRuntime, PropsStore } from '@deepsee
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { VoiceActions } from './index.ts'
 import type { createSpeakRepliesRowStore } from './settings-store.ts'
+import { proactiveDecision } from '../floor.ts'
 import styles from './VoiceControls.module.css'
 import {
   extractFalaLine,
@@ -21,9 +22,6 @@ export type VoiceControlsProps = PropsRuntime<'conversation.input.right'>
   & PropsStore<ReturnType<typeof createSpeakRepliesRowStore>>
   & InjectFace<VoiceActions>
   & PropsLocale<'voice'>
-
-/** Silent rounds before the loop stands by instead of nudging again. */
-const MAX_SILENCE_ROUNDS = 2
 
 /**
  * Silence pause before held speech is sent: the engine's own
@@ -140,15 +138,19 @@ export function VoiceControls(props: VoiceControlsProps) {
     if (!voiceOnRef.current) return
     roundsRef.current += 1
     const { t } = liveRef.current
-    if (roundsRef.current < MAX_SILENCE_ROUNDS) {
-      speakDigest(t('nudge'), () => {
-        startListening()
-      })
-    } else {
+    // The floor arbiter keeps proactive speech out of the owner's way and out
+    // of the quiet window; a silent round never speaks over user/reply.
+    const decision = proactiveDecision(new Date().getHours(), roundsRef.current)
+    if (decision === 'silent') return
+    if (decision === 'standby') {
       speakDigest(t('standby'), () => {
         setVoiceOnBoth(false)
       })
+      return
     }
+    speakDigest(t('nudge'), () => {
+      startListening()
+    })
   }, [speakDigest, setVoiceOnBoth])
 
   const startListening = useCallback((): void => {

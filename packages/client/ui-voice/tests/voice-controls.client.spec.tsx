@@ -18,6 +18,9 @@ import type { VoiceKey } from '../src/client/index.ts'
 
 beforeEach(() => {
   vi.useFakeTimers()
+  // Proactive speech is suppressed at night; pin a daytime hour so the
+  // silence-loop assertions exercise the nudge path deterministically.
+  vi.setSystemTime(new Date('2026-11-28T14:00:00'))
 })
 
 afterEach(() => {

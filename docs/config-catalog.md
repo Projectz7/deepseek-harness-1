@@ -2672,6 +2672,10 @@ Requires: `tools` · `browser`
 export interface Config {
   /** Maximum characters kept in one site_explorer string result. */
   maxOutputChars?: number
+  /** Actions refused before any tab I/O, e.g. `evaluate` for arbitrary JS. */
+  deniedActions?: string[]
+  /** Actions routed through the approval seam before dispatch. */
+  confirmActions?: string[]
 }
 ```
 

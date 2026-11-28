@@ -310,7 +310,7 @@ const EXTENSIONS: Record<string, ExtensionDef> = {
     spec: '@deepseek-ai/dsh-tool-browser',
     kind: 'tool',
     deps: ['browser'],
-    config: { maxOutputChars: 12000 },
+    config: { maxOutputChars: 12000, deniedActions: ['evaluate'] },
     tools: ['site_explorer'],
     blurb: 'site_explorer model tool',
   },

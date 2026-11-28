@@ -16,6 +16,7 @@
 
 
 
+
 ## `@deepseek-ai/dsh-acp`
 
 需要：`agents`
@@ -37,6 +38,7 @@ export interface AcpConfig {
 来源：[`packages/acp/acp/src/index.ts:71`](../packages/acp/acp/src/index.ts)
 
 <a id="deepseek-aidsh-acp-demo"></a>
+
 
 
 
@@ -99,6 +101,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-agent-default-model`
 
 ```ts config-catalog
@@ -114,6 +117,7 @@ export interface Config {
 来源：[`packages/core/agent-default-model/src/index.ts:41`](../packages/core/agent-default-model/src/index.ts)
 
 <a id="deepseek-aidsh-agent-instructions"></a>
+
 
 
 
@@ -153,6 +157,7 @@ Source: [`packages/context/agent-instructions/src/config.ts:18`](../packages/con
 
 
 
+
 ## `@deepseek-ai/dsh-agent-loop`
 
 需要：`agents` · `sessions` · `llm` · `tools` · `systemPrompt`
@@ -184,6 +189,7 @@ export interface Config {
 来源：[`packages/core/agent-loop/src/index.ts:255`](../packages/core/agent-loop/src/index.ts)
 
 <a id="deepseek-aidsh-agent-presets"></a>
+
 
 
 
@@ -225,6 +231,7 @@ export type PresetTrust = 'system' | 'user'
 来源：[`packages/preset/agent-presets/src/preset.ts:52`](../packages/preset/agent-presets/src/preset.ts)
 
 <a id="deepseek-aidsh-agent-spine-demo"></a>
+
 
 
 
@@ -324,6 +331,7 @@ export interface GoalConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-agent-tool-presentation`
 
 需要：`tools`
@@ -347,6 +355,7 @@ export interface Config {
 来源：[`packages/core/agent-tool-presentation/src/index.ts:38`](../packages/core/agent-tool-presentation/src/index.ts)
 
 <a id="deepseek-aidsh-attachment-local"></a>
+
 
 
 
@@ -384,6 +393,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-auto-approve`
 
 ```ts config-catalog
@@ -396,6 +406,7 @@ export interface Config {
 Source: [`packages/interaction/auto-approve/src/index.ts:15`](../packages/interaction/auto-approve/src/index.ts)
 
 <a id="deepseek-aidsh-bash-local"></a>
+
 
 
 
@@ -429,6 +440,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-bash-sandbox`
 
 需要：`subprocess` · `sandbox` · `sandboxPolicy`
@@ -449,6 +461,7 @@ export type Config = LocalConfig
 来源：[`packages/shell/bash-sandbox/src/index.ts:35`](../packages/shell/bash-sandbox/src/index.ts)
 
 <a id="deepseek-aidsh-client-connection"></a>
+
 
 
 
@@ -481,6 +494,7 @@ export interface ConnectionConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-client-hmr`
 
 需要：`clientModules` · `webServer`
@@ -496,6 +510,7 @@ export interface Config {
 来源：[`packages/client/hmr/src/index.ts:31`](../packages/client/hmr/src/index.ts)
 
 <a id="deepseek-aidsh-code-runtime-worker-thread"></a>
+
 
 
 
@@ -536,6 +551,7 @@ export interface Config {
 来源：[`packages/code-runtime/code-runtime-worker-thread/src/index.ts:25`](../packages/code-runtime/code-runtime-worker-thread/src/index.ts)
 
 <a id="deepseek-aidsh-compaction-basic"></a>
+
 
 
 
@@ -589,6 +605,7 @@ export interface ModelCompactPolicyConfig extends CompactionPolicyConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-compaction-tool-result-pruner`
 
 需要：`tokenMeter`
@@ -612,6 +629,7 @@ export interface ToolResultPruneConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-cordis-host-runner`
 
 需要：`tools`
@@ -627,6 +645,7 @@ export interface Config {
 来源：[`packages/extensions/cordis-host-runner/src/index.ts:88`](../packages/extensions/cordis-host-runner/src/index.ts)
 
 <a id="deepseek-aidsh-credentials-local"></a>
+
 
 
 
@@ -654,6 +673,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-e2b`
 
 ```ts config-catalog
@@ -671,6 +691,7 @@ export interface Config {
 来源：[`packages/e2b/e2b/src/index.ts:43`](../packages/e2b/e2b/src/index.ts)
 
 <a id="deepseek-aidsh-experimental-agent-team"></a>
+
 
 
 
@@ -702,6 +723,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-experimental-tool-agent-team`
 
 需要：`agents` · `agentTeams` · `tools` · `systemPrompt`
@@ -719,6 +741,7 @@ export interface Config {
 来源：[`packages/experimental/tool-agent-team/src/index.ts:17`](../packages/experimental/tool-agent-team/src/index.ts)
 
 <a id="deepseek-aidsh-file-reference-local"></a>
+
 
 
 
@@ -746,6 +769,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-fs-local`
 
 ```ts config-catalog
@@ -764,6 +788,7 @@ export interface Config {
 来源：[`packages/fs/fs-local/src/index.ts:41`](../packages/fs/fs-local/src/index.ts)
 
 <a id="deepseek-aidsh-fs-sandbox"></a>
+
 
 
 
@@ -787,6 +812,7 @@ export type Config = LocalConfig
 来源：[`packages/fs/fs-sandbox/src/index.ts:49`](../packages/fs/fs-sandbox/src/index.ts)
 
 <a id="deepseek-aidsh-goal"></a>
+
 
 
 
@@ -824,6 +850,7 @@ Source: [`packages/generation/generation/src/index.ts:64`](../packages/generatio
 
 
 
+
 ## `@deepseek-ai/dsh-generation-pollinations`
 
 Requires: `generation`
@@ -849,6 +876,7 @@ Source: [`packages/generation/generation-pollinations/src/index.ts:40`](../packa
 
 
 
+
 ## `@deepseek-ai/dsh-goal`
 
 需要：`agents`
@@ -868,6 +896,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-headless`
 
 需要：`agentDefaultModel` · `agents` · `sessions`
@@ -883,6 +912,7 @@ export interface Config {
 来源：[`packages/bundle/headless/src/index.ts:31`](../packages/bundle/headless/src/index.ts)
 
 <a id="deepseek-aidsh-hooks-claude-code"></a>
+
 
 
 
@@ -925,6 +955,7 @@ Source: [`packages/hooks/hooks-claude-code/src/index.ts:45`](../packages/hooks/h
 
 
 
+
 ## `@deepseek-ai/dsh-hooks-codex`
 
 需要：`shell`
@@ -951,6 +982,7 @@ export interface Config {
 来源：[`packages/hooks/hooks-codex/src/index.ts:44`](../packages/hooks/hooks-codex/src/index.ts)
 
 <a id="deepseek-aidsh-host-apiproxy"></a>
+
 
 
 
@@ -1006,6 +1038,7 @@ Source: [`packages/host/apiproxy/src/index.ts:43`](../packages/host/apiproxy/src
 
 
 
+
 ## `@deepseek-ai/dsh-host-directory-picker-browse`
 
 ```ts config-catalog
@@ -1019,6 +1052,7 @@ export interface Config {
 来源：[`packages/host/directory-picker-browse/src/index.ts:181`](../packages/host/directory-picker-browse/src/index.ts)
 
 <a id="deepseek-aidsh-host-frontend-static"></a>
+
 
 
 
@@ -1042,6 +1076,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-host-webserver`
 
 ```ts config-catalog
@@ -1057,6 +1092,7 @@ export interface Config {
 来源：[`packages/host/webserver/src/index.ts:59`](../packages/host/webserver/src/index.ts)
 
 <a id="deepseek-aidsh-invariants"></a>
+
 
 
 
@@ -1082,6 +1118,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-jobs-local`
 
 ```ts config-catalog
@@ -1098,6 +1135,7 @@ export interface Config {
 来源：[`packages/jobs/jobs-local/src/index.ts:31`](../packages/jobs/jobs-local/src/index.ts)
 
 <a id="deepseek-aidsh-llm-deepseek"></a>
+
 
 
 
@@ -1186,6 +1224,7 @@ Depends on: [`ModelModality`](../packages/llm/llm/src/index.ts) · [`RetryPolicy
 Source: [`packages/llm/llm-deepseek/src/index.ts:106`](../packages/llm/llm-deepseek/src/index.ts)
 
 <a id="deepseek-aidsh-llm-pi-ai"></a>
+
 
 
 
@@ -1447,6 +1486,7 @@ Source: [`packages/llm/llm-pi-ai/src/config.ts:213`](../packages/llm/llm-pi-ai/s
 
 
 
+
 ## `@deepseek-ai/dsh-llm-replay`
 
 需要：`llm`
@@ -1518,6 +1558,7 @@ export interface ReplayModelConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-llm-retry`
 
 需要：`agents`
@@ -1530,6 +1571,7 @@ export type Config = Readonly<Record<string, never>>
 来源：[`packages/llm/llm-retry/src/index.ts:24`](../packages/llm/llm-retry/src/index.ts)
 
 <a id="deepseek-aidsh-lsp-stdio"></a>
+
 
 
 
@@ -1579,6 +1621,7 @@ export interface LspLocalServerConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-mcp-auto`
 
 ```ts config-catalog
@@ -1593,6 +1636,7 @@ export interface Config {
 Source: [`packages/mcp/mcp-auto/src/index.ts:15`](../packages/mcp/mcp-auto/src/index.ts)
 
 <a id="deepseek-aidsh-mcp-client"></a>
+
 
 
 
@@ -1673,6 +1717,7 @@ export interface ReconnectConfig {
 
 
 
+
 ## `@deepseek-ai/dsh-message-feedback`
 
 需要：`storageDomain` · `sessionPersistence` · `sessions`
@@ -1688,6 +1733,7 @@ export interface Config {
 来源：[`packages/feedback/message-feedback/src/index.ts:49`](../packages/feedback/message-feedback/src/index.ts)
 
 <a id="deepseek-aidsh-permission-presets"></a>
+
 
 
 
@@ -1734,6 +1780,7 @@ export interface PresetSpec {
 
 
 
+
 ## `@deepseek-ai/dsh-persona`
 
 需要：`systemPrompt`
@@ -1761,6 +1808,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-plan-mode`
 
 需要：`tools` · `systemPrompt`
@@ -1776,6 +1824,7 @@ export interface PlanModeConfig {
 来源：[`packages/plan/plan-mode/src/index.ts:70`](../packages/plan/plan-mode/src/index.ts)
 
 <a id="deepseek-aidsh-pwsh-local"></a>
+
 
 
 
@@ -1816,6 +1865,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-pwsh-sandbox`
 
 需要：`subprocess` · `sandbox` · `sandboxPolicy`
@@ -1837,6 +1887,7 @@ export type Config = LocalConfig
 来源：[`packages/shell/pwsh-sandbox/src/index.ts:40`](../packages/shell/pwsh-sandbox/src/index.ts)
 
 <a id="deepseek-aidsh-repeat-tool-reminder"></a>
+
 
 
 
@@ -1878,6 +1929,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-sandbox-local`
 
 ```ts config-catalog
@@ -1913,6 +1965,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-sandbox-policy`
 
 ```ts config-catalog
@@ -1943,6 +1996,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-sdk-jsonrpc-server`
 
 需要：`agents`
@@ -1966,6 +2020,7 @@ export interface JsonRpcConfig {
 来源：[`packages/sdk/server/src/index.ts:29`](../packages/sdk/server/src/index.ts)
 
 <a id="deepseek-aidsh-session-persistence-jsonl"></a>
+
 
 
 
@@ -2012,6 +2067,7 @@ export type JsonlCompression = 'zstd' | 'none'
 
 
 
+
 ## `@deepseek-ai/dsh-session-persistence-sqlite`
 
 需要：`sessions`
@@ -2042,6 +2098,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 
 
 
+
 ## `@deepseek-ai/dsh-session-projection-cache`
 
 需要：`storageDomain` · `sessionProjections` · `sessionPersistence` · `sessions`
@@ -2064,6 +2121,7 @@ export interface Config {
 来源：[`packages/session/session-projection-cache/src/index.ts:42`](../packages/session/session-projection-cache/src/index.ts)
 
 <a id="deepseek-aidsh-session-query-sqlite"></a>
+
 
 
 
@@ -2117,6 +2175,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 
 
 
+
 ## `@deepseek-ai/dsh-session-reference`
 
 需要：`sessionQuery`
@@ -2136,6 +2195,7 @@ export interface Config {
 来源：[`packages/context/session-reference/src/config.ts:11`](../packages/context/session-reference/src/config.ts)
 
 <a id="deepseek-aidsh-session-telemetry-otel"></a>
+
 
 
 
@@ -2189,6 +2249,7 @@ export enum SessionTelemetryMode {
 
 
 
+
 ## `@deepseek-ai/dsh-session-title`
 
 需要：`sessions`
@@ -2212,6 +2273,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-session-title-all-prompts-llm`
 
 需要：`sessionTitle` · `llm` · `sessions`
@@ -2230,6 +2292,7 @@ export type Config = SessionTitleLlmConfig
 
 
 
+
 ## `@deepseek-ai/dsh-session-title-first-prompt-llm`
 
 需要：`sessionTitle` · `llm` · `sessions`
@@ -2244,6 +2307,7 @@ export type Config = SessionTitleLlmConfig
 来源：[`packages/session/session-title-first-prompt-llm/src/index.ts:15`](../packages/session/session-title-first-prompt-llm/src/index.ts)
 
 <a id="deepseek-aidsh-settings-file"></a>
+
 
 
 
@@ -2271,6 +2335,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-shell-env`
 
 ```ts config-catalog
@@ -2288,6 +2353,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-skill`
 
 ```ts config-catalog
@@ -2301,6 +2367,7 @@ export interface Config {
 来源：[`packages/skill/skill/src/index.ts:279`](../packages/skill/skill/src/index.ts)
 
 <a id="deepseek-aidsh-skill-filesystem"></a>
+
 
 
 
@@ -2346,6 +2413,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-spill-local`
 
 ```ts config-catalog
@@ -2363,6 +2431,7 @@ export interface Config {
 来源：[`packages/spill/spill-local/src/index.ts:22`](../packages/spill/spill-local/src/index.ts)
 
 <a id="deepseek-aidsh-spill-policy"></a>
+
 
 
 
@@ -2386,6 +2455,7 @@ export interface Config {
 来源：[`packages/spill/spill-policy/src/index.ts:60`](../packages/spill/spill-policy/src/index.ts)
 
 <a id="deepseek-aidsh-storage-domain"></a>
+
 
 
 
@@ -2416,6 +2486,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-storage-json`
 
 需要：`storage`
@@ -2436,6 +2507,7 @@ export interface Config {
 来源：[`packages/storage/storage-json/src/index.ts:27`](../packages/storage/storage-json/src/index.ts)
 
 <a id="deepseek-aidsh-storage-sqlite"></a>
+
 
 
 
@@ -2479,6 +2551,7 @@ export type JournalMode = 'wal' | 'delete' | 'truncate' | 'persist'
 来源：[`packages/storage/storage-sqlite/src/index.ts:24`](../packages/storage/storage-sqlite/src/index.ts)
 
 <a id="deepseek-aidsh-subagent-acp"></a>
+
 
 
 
@@ -2539,6 +2612,7 @@ export type PermissionPolicy = 'allow' | 'reject'
 
 
 
+
 ## `@deepseek-ai/dsh-subagent-claude-code`
 
 需要：`subagents` · `subprocess`
@@ -2575,6 +2649,7 @@ export type ClaudeCodePermissionMode = typeof CLAUDE_CODE_PERMISSION_MODES[numbe
 
 
 
+
 ## `@deepseek-ai/dsh-subagent-codex`
 
 需要：`subagents` · `subprocess`
@@ -2605,6 +2680,7 @@ export type CodexPermissionMode =
 来源：[`packages/subagent/subagent-codex/src/index.ts:36`](../packages/subagent/subagent-codex/src/index.ts)
 
 <a id="deepseek-aidsh-subagent-dsh-sdk"></a>
+
 
 
 
@@ -2665,6 +2741,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-subagent-executor`
 
 ```ts config-catalog
@@ -2683,6 +2760,7 @@ export interface SubagentExecutorSettings {
 Source: [`packages/subagent/subagent-executor/src/index.ts:49`](../packages/subagent/subagent-executor/src/index.ts)
 
 <a id="deepseek-aidsh-subagent-fork-in-process"></a>
+
 
 
 
@@ -2706,6 +2784,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-subagent-spawn-in-process`
 
 需要：`subagents`
@@ -2725,6 +2804,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-subprocess-e2b`
 
 需要：`e2b`
@@ -2740,6 +2820,7 @@ export interface Config {
 来源：[`packages/e2b/subprocess-e2b/src/index.ts:25`](../packages/e2b/subprocess-e2b/src/index.ts)
 
 <a id="deepseek-aidsh-system-prompt"></a>
+
 
 
 
@@ -2770,6 +2851,7 @@ export interface Config {
 来源：[`packages/core/system-prompt/src/index.ts:186`](../packages/core/system-prompt/src/index.ts)
 
 <a id="deepseek-aidsh-terminal-bash"></a>
+
 
 
 
@@ -2827,6 +2909,7 @@ export type ShellDialect = 'bash' | 'pwsh'
 
 
 
+
 ## `@deepseek-ai/dsh-time-context`
 
 需要：`agents`
@@ -2844,6 +2927,7 @@ export interface Config {
 来源：[`packages/context/time-context/src/index.ts:27`](../packages/context/time-context/src/index.ts)
 
 <a id="deepseek-aidsh-tmux-context"></a>
+
 
 
 
@@ -2867,6 +2951,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-token-meter`
 
 ```ts config-catalog
@@ -2877,6 +2962,7 @@ export type TokenMeterConfig = Record<string, never>
 来源：[`packages/llm/token-meter/src/types.ts:12`](../packages/llm/token-meter/src/types.ts)
 
 <a id="deepseek-aidsh-tool-bash"></a>
+
 
 
 
@@ -2896,6 +2982,7 @@ export interface Config {
 来源：[`packages/shell/tool-bash/src/index.ts:34`](../packages/shell/tool-bash/src/index.ts)
 
 <a id="deepseek-aidsh-tool-bash-persistent"></a>
+
 
 
 
@@ -2925,6 +3012,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-browser`
 
 Requires: `tools` · `browser`
@@ -2933,14 +3021,16 @@ Requires: `tools` · `browser`
 export interface Config {
   /** Maximum characters kept in one site_explorer string result. */
   maxOutputChars?: number
+  /** Actions refused before any tab I/O, e.g. `evaluate` for arbitrary JS. */
+  deniedActions?: string[]
+  /** Actions routed through the approval seam before dispatch. */
+  confirmActions?: string[]
 }
 ```
 
 Source: [`packages/browser/tool-browser/src/index.ts:13`](../packages/browser/tool-browser/src/index.ts)
 
 <a id="deepseek-aidsh-tool-desktop-control"></a>
-
-
 
 
 ## `@deepseek-ai/dsh-tool-desktop-control`
@@ -2960,6 +3050,7 @@ export interface Config {
 Source: [`packages/desktop/tool-desktop-control/src/index.ts:24`](../packages/desktop/tool-desktop-control/src/index.ts)
 
 <a id="deepseek-aidsh-tool-fabrica"></a>
+
 
 
 
@@ -2995,6 +3086,7 @@ Source: [`packages/workflow/tool-fabrica/src/index.ts:26`](../packages/workflow/
 
 
 
+
 ## `@deepseek-ai/dsh-tool-fs`
 
 需要：`tools` · `fs` · `systemPrompt`
@@ -3016,6 +3108,7 @@ export interface Config {
 来源：[`packages/fs/tool-fs/src/index.ts:25`](../packages/fs/tool-fs/src/index.ts)
 
 <a id="deepseek-aidsh-tool-fs-search"></a>
+
 
 
 
@@ -3058,6 +3151,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-generate-image`
 
 Requires: `tools` · `generation` · `systemPrompt`
@@ -3077,6 +3171,7 @@ Source: [`packages/generation/tool-generate-image/src/index.ts:38`](../packages/
 
 
 
+
 ## `@deepseek-ai/dsh-tool-goal`
 
 需要：`agents` · `goals` · `tools` · `systemPrompt`
@@ -3092,6 +3187,7 @@ export interface Config {
 来源：[`packages/goal/tool-goal/src/index.ts:26`](../packages/goal/tool-goal/src/index.ts)
 
 <a id="deepseek-aidsh-tool-jobs"></a>
+
 
 
 
@@ -3133,6 +3229,7 @@ export type CompletionDelivery = 'quiet' | 'wakeup'
 
 
 
+
 ## `@deepseek-ai/dsh-tool-lsp`
 
 需要：`tools` · `lsp` · `systemPrompt`
@@ -3156,6 +3253,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-pwsh`
 
 需要：`tools` · `shell` · `systemPrompt` · `shellEnv`
@@ -3171,6 +3269,7 @@ export interface Config {
 来源：[`packages/shell/tool-pwsh/src/index.ts:52`](../packages/shell/tool-pwsh/src/index.ts)
 
 <a id="deepseek-aidsh-tool-pwsh-persistent"></a>
+
 
 
 
@@ -3200,6 +3299,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-ralph`
 
 需要：`tools` · `workflowEngine` · `subagents` · `systemPrompt`
@@ -3225,6 +3325,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-screen`
 
 Requires: `tools` · `screenCapture`
@@ -3246,6 +3347,7 @@ Source: [`packages/screen/tool-screen/src/index.ts:28`](../packages/screen/tool-
 
 <a id="deepseek-aidsh-tool-session-query"></a>
 
+
 ## `@deepseek-ai/dsh-tool-session-query`
 
 需要：`tools` · `systemPrompt` · `sessionQuery`
@@ -3263,6 +3365,7 @@ export interface Config {
 来源：[`packages/session-query/tool-session-query/src/index.ts:29`](../packages/session-query/tool-session-query/src/index.ts)
 
 <a id="deepseek-aidsh-tool-skill"></a>
+
 
 
 
@@ -3286,6 +3389,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-str-replace-editor`
 
 需要：`tools` · `fs`
@@ -3303,6 +3407,7 @@ export interface Config {
 来源：[`packages/fs/tool-str-replace-editor/src/index.ts:497`](../packages/fs/tool-str-replace-editor/src/index.ts)
 
 <a id="deepseek-aidsh-tool-subagent"></a>
+
 
 
 
@@ -3375,6 +3480,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-subagent-report`
 
 需要：`subagents` · `tools` · `systemPrompt`
@@ -3400,6 +3506,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-terminal`
 
 需要：`terminals` · `tools` · `systemPrompt`
@@ -3417,6 +3524,7 @@ export interface Config {
 来源：[`packages/terminal/tool-terminal/src/index.ts:35`](../packages/terminal/tool-terminal/src/index.ts)
 
 <a id="deepseek-aidsh-tool-todo"></a>
+
 
 
 
@@ -3442,6 +3550,7 @@ export interface Config {
 来源：[`packages/todo/tool-todo/src/index.ts:29`](../packages/todo/tool-todo/src/index.ts)
 
 <a id="deepseek-aidsh-tool-web"></a>
+
 
 
 
@@ -3477,6 +3586,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-tool-workflow`
 
 需要：`tools` · `workflowEngine` · `systemPrompt`
@@ -3494,6 +3604,7 @@ export interface Config {
 来源：[`packages/workflow/tool-workflow/src/index.ts:33`](../packages/workflow/tool-workflow/src/index.ts)
 
 <a id="deepseek-aidsh-tools"></a>
+
 
 
 
@@ -3537,6 +3648,7 @@ export type ToolPresentationMode = 'native' | 'code' | 'both'
 
 
 
+
 ## `@deepseek-ai/dsh-typert-loader`
 
 需要：`typert` · `loader`
@@ -3552,6 +3664,7 @@ export interface Config {
 来源：[`packages/typert/loader/src/index.ts:47`](../packages/typert/loader/src/index.ts)
 
 <a id="deepseek-aidsh-user-approval"></a>
+
 
 
 
@@ -3590,6 +3703,7 @@ export type ApprovalPolicy = 'ask' | 'never'
 
 
 
+
 ## `@deepseek-ai/dsh-web`
 
 ```ts config-catalog
@@ -3610,6 +3724,7 @@ export interface WebRuntimeConfig {
 来源：[`packages/web/web/src/index.ts:55`](../packages/web/web/src/index.ts)
 
 <a id="deepseek-aidsh-web-app"></a>
+
 
 
 
@@ -3644,6 +3759,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-web-fetch-http`
 
 需要：`web`
@@ -3669,6 +3785,7 @@ export interface Config {
 来源：[`packages/web/web-fetch-http/src/index.ts:34`](../packages/web/web-fetch-http/src/index.ts)
 
 <a id="deepseek-aidsh-web-search-deepseek"></a>
+
 
 
 
@@ -3704,6 +3821,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-web-search-exa`
 
 需要：`web`
@@ -3727,6 +3845,7 @@ export interface Config {
 来源：[`packages/web/web-search-exa/src/index.ts:38`](../packages/web/web-search-exa/src/index.ts)
 
 <a id="deepseek-aidsh-web-search-perplexity"></a>
+
 
 
 
@@ -3758,6 +3877,7 @@ export interface Config {
 
 
 
+
 ## `@deepseek-ai/dsh-workflow-worker-thread`
 
 需要：`subagents`
@@ -3785,6 +3905,7 @@ export interface Config {
 ```
 
 来源：[`packages/workflow/workflow-worker-thread/src/index.ts:32`](../packages/workflow/workflow-worker-thread/src/index.ts)
+
 
 
 
@@ -3881,6 +4002,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 
 
 
+
 ## Seam packages (not directly loadable)
 
 Abstract service classes — a deployment loads a concrete implementation package instead ([capability seams](../.agents/notes/implemented/architecture/2026-06-13-capability-seams.zh.md)).
@@ -3901,6 +4023,7 @@ Abstract service classes — a deployment loads a concrete implementation packag
 - `@deepseek-ai/dsh-spill` — abstract `SpillStore` ([`packages/spill/spill/src/index.ts`](../packages/spill/spill/src/index.ts))
 - `@deepseek-ai/dsh-subprocess` — abstract `SubprocessRuntime` ([`packages/subprocess/subprocess/src/index.ts`](../packages/subprocess/subprocess/src/index.ts))
 - `@deepseek-ai/dsh-workflow` — abstract `WorkflowEngine` ([`packages/workflow/workflow/src/index.ts`](../packages/workflow/workflow/src/index.ts))
+
 
 
 

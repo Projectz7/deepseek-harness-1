@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/feature/2026-11-28-browser-permission-gate.md
+2026-11-28-browser-permission-gate.md: 221b28a880c6bce1786f07e64bfd0f54faa9296b
+2026-11-28-browser-permission-gate.zh.md: caded7e8d935765dec4eeb96b5668cc01bd022d6

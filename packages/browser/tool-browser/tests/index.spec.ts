@@ -7,11 +7,19 @@ import { apply } from '../src/index.ts'
 /** The actions the agent drives through site_explorer (pinned by executor tests below). */
 const ACTIONS = ['explore', 'navigate', 'click', 'fill', 'snapshot', 'console', 'source', 'evaluate'] as const
 
+type Decision = { kind: string; reason?: string }
+type PreExecute = (exec: { name: string; arguments: unknown }, next: () => Promise<Decision>) => Promise<Decision>
+
 function fakeContext() {
   const registered = new Map<string, unknown>()
+  let preExecute: PreExecute | undefined
   return {
     registered,
+    getPreExecute: () => preExecute,
     ctx: {
+      on: vi.fn((event: string, listener: PreExecute) => {
+        if (event === 'tools/pre-execute') preExecute = listener
+      }),
       tools: { register: vi.fn((definition: { name: string }) => { registered.set(definition.name, definition) }) },
       browser: {
         getTab: () => ({ targetId: 't1', url: 'https://example.com', title: 'Example' }),
@@ -69,5 +77,48 @@ describe('site_explorer tool contract', () => {
     expect(out).toContain('links=')
     expect(out).toContain('apis=')
     expect(out).toContain('find checkout form')
+  })
+})
+
+describe('site_explorer permission gate', () => {
+  const allow = async (): Promise<Decision> => ({ kind: 'allow' })
+
+  it('installs no gate when no action is configured', () => {
+    const { ctx, getPreExecute } = fakeContext()
+    apply(ctx as never, {})
+    expect(getPreExecute()).toBeUndefined()
+  })
+
+  it('denies a configured action before any tab I/O', async () => {
+    const { ctx, getPreExecute } = fakeContext()
+    apply(ctx as never, { deniedActions: ['evaluate'] })
+    const gate = getPreExecute()
+    expect(gate).toBeDefined()
+    const next = vi.fn(allow)
+    const decision = await gate!({ name: 'site_explorer', arguments: { action: 'evaluate' } }, next)
+    expect(decision.kind).toBe('deny')
+    expect(decision.reason).toContain('denied by browser policy')
+    expect(next).not.toHaveBeenCalled()
+  })
+
+  it('asks approval for a configured action and delegates the rest', async () => {
+    const { ctx, getPreExecute } = fakeContext()
+    apply(ctx as never, { confirmActions: ['navigate'] })
+    const gate = getPreExecute()!
+    const next = vi.fn(allow)
+    expect((await gate({ name: 'site_explorer', arguments: { action: 'navigate' } }, next)).kind).toBe('ask')
+    expect(await gate({ name: 'site_explorer', arguments: { action: 'snapshot' } }, next)).toEqual({ kind: 'allow' })
+    expect(await gate({ name: 'tool-fs', arguments: { action: 'navigate' } }, next)).toEqual({ kind: 'allow' })
+    expect(next).toHaveBeenCalledTimes(2)
+  })
+
+  it('ignores calls with an untyped or missing action', async () => {
+    const { ctx, getPreExecute } = fakeContext()
+    apply(ctx as never, { deniedActions: ['evaluate'] })
+    const gate = getPreExecute()!
+    const next = vi.fn(allow)
+    expect(await gate({ name: 'site_explorer', arguments: undefined }, next)).toEqual({ kind: 'allow' })
+    expect(await gate({ name: 'browser_navigate', arguments: { action: 7 } }, next)).toEqual({ kind: 'allow' })
+    expect(next).toHaveBeenCalledTimes(2)
   })
 })

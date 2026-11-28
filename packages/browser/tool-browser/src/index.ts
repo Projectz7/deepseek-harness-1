@@ -5,7 +5,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-browser'
 import z from '@deepseek-ai/schemastery'
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool, type PreToolDecision } from '@deepseek-ai/dsh-tools'
 
 export const name = 'tool-browser'
 export const inject = ['tools', 'browser']
@@ -13,14 +13,44 @@ export const inject = ['tools', 'browser']
 export interface Config {
   /** Maximum characters kept in one site_explorer string result. */
   maxOutputChars?: number
+  /** Actions refused before any tab I/O, e.g. `evaluate` for arbitrary JS. */
+  deniedActions?: string[]
+  /** Actions routed through the approval seam before dispatch. */
+  confirmActions?: string[]
 }
 
 export const Config: z<Config> = z.object({
   maxOutputChars: z.number().default(12000),
+  deniedActions: z.array(z.string()).default([]),
+  confirmActions: z.array(z.string()).default([]),
 })
+
+/** Read the action from the tool call without widening the untyped argument bag. */
+function actionOf(args: unknown): string {
+  if (typeof args !== 'object' || args === null || !('action' in args)) return ''
+  return String((args as { action?: unknown }).action ?? '')
+}
 
 export function apply(ctx: Context, config: Config): void {
   const maxChars = config.maxOutputChars ?? 12000
+  const denied = new Set(config.deniedActions ?? [])
+  const confirm = new Set(config.confirmActions ?? [])
+  if (denied.size > 0 || confirm.size > 0) {
+    // Enforcement lives at the executor gate: a tool body can bypass its own
+    // checks through code mode, but it cannot bypass tools/pre-execute.
+    ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
+      if (exec.name !== 'site_explorer' && exec.name !== 'browser_navigate') return next()
+      const action = actionOf(exec.arguments)
+      if (action === '') return next()
+      if (denied.has(action)) {
+        return { kind: 'deny', reason: `site_explorer action "${action}" is denied by browser policy` }
+      }
+      if (confirm.has(action)) {
+        return { kind: 'ask', reason: `site_explorer action "${action}" needs approval` }
+      }
+      return next()
+    })
+  }
   ctx.tools.register(defineTool({
     name: 'site_explorer',
     description: 'Site Explorer: explore and act on any shared tab without API. Explore crawls forms/links/APIs for quick integration; act performs navigate/click/fill. Reuses your cookies via picker.',

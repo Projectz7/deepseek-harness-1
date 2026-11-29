@@ -12,3 +12,10 @@ const PT_BR = {
 } as const satisfies Record<JarvisKey, string>
 
 export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const
+
+declare module '@deepseek-ai/dsh-client-ui-slots' {
+  interface LocaleNamespaceMap {
+    /** Jarvis add-on copy. */
+    jarvis: JarvisKey
+  }
+}

@@ -1,5 +1,11 @@
 /** Browser half: two additive surfaces, no changes to existing slots. */
 import type { Context } from '@deepseek-ai/cordis'
+// Type-only: pulls the locale and slot Context merges into this client face.
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
+import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
+// Type-only: the composer slot this add-on contributes to.
+import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { JARVIS_DICTIONARIES } from './locales.ts'
 import { JarvisSection } from './JarvisSection.tsx'
 import { JarvisButton } from './JarvisButton.tsx'

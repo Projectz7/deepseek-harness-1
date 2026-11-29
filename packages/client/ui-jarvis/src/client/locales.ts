@@ -1,0 +1,14 @@
+/** Locale dictionary of the `jarvis` namespace. */
+export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty'
+
+const PT_BR = {
+  title: 'Jarvis',
+  nav: 'Jarvis',
+  settingsBody: 'Recursos adicionais do assistente. Esta seção é isolada das configurações nativas.',
+  button: 'Ações Jarvis',
+  panelTitle: 'Fábrica IA',
+  panelBody: 'Status do ciclo e ações rápidas aparecem aqui.',
+  empty: 'Nenhuma ação ativa no momento.',
+} as const satisfies Record<JarvisKey, string>
+
+export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const

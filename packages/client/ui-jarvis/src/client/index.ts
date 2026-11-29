@@ -1,0 +1,25 @@
+/** Browser half: two additive surfaces, no changes to existing slots. */
+import type { Context } from '@deepseek-ai/cordis'
+import { JARVIS_DICTIONARIES } from './locales.ts'
+import { JarvisSection } from './JarvisSection.tsx'
+import { JarvisButton } from './JarvisButton.tsx'
+
+export const name = 'client-ui-jarvis'
+export const inject = ['slots', 'locale']
+
+export function apply(ctx: Context): void {
+  ctx.effect(() => ctx.locale.register('jarvis', JARVIS_DICTIONARIES), 'ui-jarvis: dictionaries')
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'jarvis',
+    order: 90,
+    label: () => ctx.locale.bind('jarvis')('nav'),
+    locale: 'jarvis',
+  }, JarvisSection))
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right',
+    id: 'jarvis',
+    order: 90,
+    locale: 'jarvis',
+  }, JarvisButton))
+}

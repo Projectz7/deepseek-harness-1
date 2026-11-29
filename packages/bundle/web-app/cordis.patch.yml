@@ -202,6 +202,10 @@
     - id: ui-conversation
       name: '@deepseek-ai/dsh-client-ui-conversation'
 
+    # Additive Jarvis surfaces: own Settings section and composer button.
+    - id: ui-jarvis
+      name: '@deepseek-ai/dsh-client-ui-jarvis'
+
     - id: ui-approval
       name: '@deepseek-ai/dsh-client-ui-approval'
 

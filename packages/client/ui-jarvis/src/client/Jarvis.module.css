@@ -1,0 +1,7 @@
+.root { position: relative; display: inline-flex; }
+.button { cursor: pointer; }
+.panel { position: absolute; bottom: 2.5rem; right: 0; z-index: 20; min-width: 14rem; padding: 0.75rem;
+  border: 1px solid var(--dsw-border, #888); border-radius: 0.5rem; background: var(--dsw-surface, #fff); }
+.section { display: block; }
+.title { margin: 0 0 0.5rem; font-weight: 600; }
+.body { margin: 0.25rem 0; }

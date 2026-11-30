@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** Fixed composer action that opens an isolated Jarvis panel. */
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './Jarvis.module.css'
 
@@ -15,6 +15,16 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
   const running = useSession(state => state.running)
   const workspaces = useWorkspaces(state => state.items)
   const workspace = workspaces.find(item => item.sessionIds.includes(sessionId))
+  const [spoken, setSpoken] = useState<string | undefined>(undefined)
+  useEffect(() => {
+    if (!open) return
+    const controller = new AbortController()
+    fetch(`/api/jarvis/fabrica?sessionId=${encodeURIComponent(String(sessionId))}`, { signal: controller.signal })
+      .then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
+      .then((value: { spoken?: string }) => { setSpoken(value.spoken === undefined || value.spoken === '' ? undefined : value.spoken) })
+      .catch(() => { setSpoken(undefined) })
+    return () => { controller.abort() }
+  }, [open, sessionId])
   return (
     <div className={css.root}>
       <button type="button" className={css.button} aria-expanded={open} aria-label={t('button')} onClick={toggle}>
@@ -23,7 +33,7 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
       {open && (
         <div className={css.panel} role="dialog" aria-label={t('panelTitle')}>
           <h4 className={css.title}>{t('panelTitle')}</h4>
-          <p className={css.body}>{t('panelBody')}</p>
+          <p className={css.body}>{spoken ?? t('panelBody')}</p>
           <dl className={css.facts}>
             <dt>{t('workspace')}</dt>
             <dd>{workspace?.title ?? t('none')}</dd>

@@ -1,5 +1,5 @@
 /** Locale dictionary of the `jarvis` namespace. */
-export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle'
+export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle' | 'voice' | 'voiceLabel' | 'voiceOnLabel' | 'voiceListening' | 'voiceSpeaking' | 'voiceOn' | 'voiceOff'
 
 const PT_BR = {
   title: 'Jarvis',
@@ -18,6 +18,13 @@ const PT_BR = {
   showProgress: 'Mostrar progresso da Fábrica no painel',
   cycleLabel: 'Ciclo atual',
   noCycle: 'sem ciclo ativo',
+  voice: 'Conversa por voz',
+  voiceLabel: 'Falar',
+  voiceOnLabel: 'Ouvindo',
+  voiceListening: 'Ouvindo…',
+  voiceSpeaking: 'Falando…',
+  voiceOn: 'Voz ligada — clique para desligar',
+  voiceOff: 'Ligar conversa por voz',
 } as const satisfies Record<JarvisKey, string>
 
 export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const

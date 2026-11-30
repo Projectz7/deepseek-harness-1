@@ -1,5 +1,5 @@
 /** Locale dictionary of the `jarvis` namespace. */
-export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty'
+export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle'
 
 const PT_BR = {
   title: 'Jarvis',
@@ -9,6 +9,12 @@ const PT_BR = {
   panelTitle: 'Fábrica IA',
   panelBody: 'Status do ciclo e ações rápidas aparecem aqui.',
   empty: 'Nenhuma ação ativa no momento.',
+  idle: 'Livre',
+  busy: 'Ocupada',
+  none: '—',
+  state: 'Estado',
+  session: 'Sessão',
+  workspace: 'Workspace',
 } as const satisfies Record<JarvisKey, string>
 
 export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const

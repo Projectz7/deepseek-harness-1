@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import css from './Jarvis.module.css'
+import { showProgress } from './preferences.ts'
 
 export type JarvisButtonProps =
   & PropsRuntime<'conversation.input.right'>
@@ -16,8 +17,10 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
   const workspaces = useWorkspaces(state => state.items)
   const workspace = workspaces.find(item => item.sessionIds.includes(sessionId))
   const [spoken, setSpoken] = useState<string | undefined>(undefined)
+  const [progressEnabled, setProgressEnabled] = useState(showProgress)
   useEffect(() => {
     if (!open) return
+    setProgressEnabled(showProgress())
     const controller = new AbortController()
     fetch(`/api/jarvis/fabrica?sessionId=${encodeURIComponent(String(sessionId))}`, { signal: controller.signal })
       .then(response => response.ok ? response.json() : Promise.reject(new Error(String(response.status))))
@@ -33,7 +36,7 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
       {open && (
         <div className={css.panel} role="dialog" aria-label={t('panelTitle')}>
           <h4 className={css.title}>{t('panelTitle')}</h4>
-          <p className={css.body}>{spoken ?? t('panelBody')}</p>
+          <p className={css.body}>{progressEnabled && spoken !== undefined ? spoken : t('panelBody')}</p>
           <dl className={css.facts}>
             <dt>{t('workspace')}</dt>
             <dd>{workspace?.title ?? t('none')}</dd>

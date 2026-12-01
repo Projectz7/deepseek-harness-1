@@ -32,5 +32,9 @@
     "lib/index.js",
     "lib/invariant.js",
     "lib/types/**/*.d.ts"
-  ]
+  ],
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  }
 }

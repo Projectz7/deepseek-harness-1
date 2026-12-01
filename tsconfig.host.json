@@ -327,6 +327,7 @@
     { "path": "./packages/lsp/lsp-stdio" },
     { "path": "./packages/lsp/tool-lsp" },
     { "path": "./packages/host/jarvis-fabrica" },
+    { "path": "./packages/host/jarvis-screen" },
     { "path": "./apps/cli" }
   ]
 }

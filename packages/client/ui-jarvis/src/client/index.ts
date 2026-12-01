@@ -8,6 +8,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-api-session-controller/client'
 import { VoiceButton } from './VoiceButton.tsx'
+import { ScreenButton } from './ScreenButton.tsx'
 import { JARVIS_DICTIONARIES } from './locales.ts'
 import { JarvisSection } from './JarvisSection.tsx'
 import { JarvisButton } from './JarvisButton.tsx'
@@ -38,4 +39,10 @@ export function apply(ctx: Context): void {
     locale: 'jarvis',
     inject: () => ({ sendText: send }),
   }, VoiceButton))
+  ctx.slots.inject('conversation.input.right', () => ctx.slots.register({
+    name: 'conversation.input.right',
+    id: 'jarvis-screen',
+    order: 80,
+    locale: 'jarvis',
+  }, ScreenButton))
 }

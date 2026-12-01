@@ -5961,6 +5961,18 @@ importers:
         specifier: workspace:^
         version: link:../../workspace/workspace
 
+  packages/host/jarvis-screen:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: workspace:^
+        version: link:../webserver
+      '@deepseek-ai/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+
   packages/host/plugin-inventory:
     dependencies:
       zod:

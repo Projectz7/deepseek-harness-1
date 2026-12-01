@@ -1,5 +1,5 @@
 /** Locale dictionary of the `jarvis` namespace. */
-export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle' | 'voice' | 'voiceLabel' | 'voiceOnLabel' | 'voiceListening' | 'voiceSpeaking' | 'voiceOn' | 'voiceOff'
+export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle' | 'voice' | 'voiceLabel' | 'voiceOnLabel' | 'voiceListening' | 'voiceSpeaking' | 'voiceOn' | 'voiceOff' | 'screen' | 'screenTitle' | 'screenBody' | 'capturing' | 'noImage' | 'screenError'
 
 const PT_BR = {
   title: 'Jarvis',
@@ -25,6 +25,12 @@ const PT_BR = {
   voiceSpeaking: 'Falando…',
   voiceOn: 'Voz ligada — clique para desligar',
   voiceOff: 'Ligar conversa por voz',
+  screen: 'Capturar tela',
+  screenTitle: 'Tela capturada',
+  screenBody: 'A captura aparece aqui.',
+  capturing: 'Capturando…',
+  noImage: 'Sem imagem.',
+  screenError: 'Não foi possível capturar a tela.',
 } as const satisfies Record<JarvisKey, string>
 
 export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const

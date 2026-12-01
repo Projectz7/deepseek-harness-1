@@ -3461,6 +3461,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@deepseek-ai/dsh-host-directory-picker-native` ([`packages/host/directory-picker-native/src/index.ts`](../packages/host/directory-picker-native/src/index.ts))
 - `@deepseek-ai/dsh-host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
 - `@deepseek-ai/dsh-jarvis-fabrica` — requires `systemPrompt` · `sessions` · `workspaceRegistry` ([`packages/host/jarvis-fabrica/src/index.ts`](../packages/host/jarvis-fabrica/src/index.ts))
+- `@deepseek-ai/dsh-jarvis-generation` ([`packages/host/jarvis-generation/src/index.ts`](../packages/host/jarvis-generation/src/index.ts))
 - `@deepseek-ai/dsh-jarvis-screen` ([`packages/host/jarvis-screen/src/index.ts`](../packages/host/jarvis-screen/src/index.ts))
 - `@deepseek-ai/dsh-llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@deepseek-ai/dsh-lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))

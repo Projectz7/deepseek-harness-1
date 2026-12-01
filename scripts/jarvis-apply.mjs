@@ -15,6 +15,8 @@ const profile = join(homedir(), '.dsh', 'profiles', 'web', 'cordis.patch.yml')
 const PACKAGES = [
   ['@deepseek-ai/dsh-client-ui-jarvis', 'bundle'],
   ['@deepseek-ai/dsh-jarvis-fabrica', 'bundle'],
+  ['@deepseek-ai/dsh-jarvis-screen', 'bundle'],
+  ['@deepseek-ai/dsh-jarvis-generation', 'bundle'],
 ]
 
 function step(label, command, args) {
@@ -30,6 +32,7 @@ const rows = [
   ['ui-jarvis', '@deepseek-ai/dsh-client-ui-jarvis'],
   ['jarvis-fabrica', '@deepseek-ai/dsh-jarvis-fabrica'],
   ['jarvis-screen', '@deepseek-ai/dsh-jarvis-screen'],
+  ['jarvis-generation', '@deepseek-ai/dsh-jarvis-generation'],
 ]
 const missing = rows.filter(([id]) => !patch.includes(`id: ${id}`))
 if (missing.length > 0) {

@@ -21,3 +21,5 @@
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 
 .shot { display: block; max-width: 20rem; max-height: 14rem; margin-top: 0.5rem; border-radius: 0.25rem; }
+
+.input { width: 100%; box-sizing: border-box; margin: 0.25rem 0; padding: 0.35rem 0.5rem; border: 1px solid var(--dsw-alias-border-l2-darkmode-thin); border-radius: 0.35rem; background: var(--dsw-specific-input-major); color: var(--dsw-alias-label-primary); }

@@ -1,5 +1,5 @@
 /** Locale dictionary of the `jarvis` namespace. */
-export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle' | 'voice' | 'voiceLabel' | 'voiceOnLabel' | 'voiceListening' | 'voiceSpeaking' | 'voiceOn' | 'voiceOff' | 'screen' | 'screenTitle' | 'screenBody' | 'capturing' | 'noImage' | 'screenError'
+export type JarvisKey = 'title' | 'nav' | 'settingsBody' | 'button' | 'panelTitle' | 'panelBody' | 'empty' | 'workspace' | 'session' | 'state' | 'none' | 'busy' | 'idle' | 'showProgress' | 'cycleLabel' | 'noCycle' | 'voice' | 'voiceLabel' | 'voiceOnLabel' | 'voiceListening' | 'voiceSpeaking' | 'voiceOn' | 'voiceOff' | 'screen' | 'screenTitle' | 'screenBody' | 'capturing' | 'noImage' | 'screenError' | 'generate' | 'generationTitle' | 'promptPlaceholder' | 'generateAction' | 'generating' | 'generationError'
 
 const PT_BR = {
   title: 'Jarvis',
@@ -31,6 +31,12 @@ const PT_BR = {
   capturing: 'Capturando…',
   noImage: 'Sem imagem.',
   screenError: 'Não foi possível capturar a tela.',
+  generate: 'Gerar imagem',
+  generationTitle: 'Geração de imagem',
+  promptPlaceholder: 'Descreva a imagem',
+  generateAction: 'Gerar',
+  generating: 'Gerando…',
+  generationError: 'Não foi possível gerar a imagem.',
 } as const satisfies Record<JarvisKey, string>
 
 export const JARVIS_DICTIONARIES = { zh: PT_BR, en: PT_BR } as const

@@ -1,0 +1,6 @@
+# Bilingual-pair consistency record (docs/i18n/README.md): the git blob hash of each
+# side as of the last confirmed-consistent state. Both languages carry equal authority;
+# after editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/host/jarvis-generation/README.md
+README.md: 70dac3fcc3d3d14deb70b849e98de8316b9162c3
+README.zh.md: d83ba7c7f32a0e5059499d8d11b7ef956dd85710

@@ -18,6 +18,9 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
   const workspace = workspaces.find(item => item.sessionIds.includes(sessionId))
   const [spoken, setSpoken] = useState<string | undefined>(undefined)
   const [progressEnabled, setProgressEnabled] = useState(showProgress)
+  const [prompt, setPrompt] = useState('')
+  const [generated, setGenerated] = useState<string | undefined>(undefined)
+  const [genNote, setGenNote] = useState<string | undefined>(undefined)
   useEffect(() => {
     if (!open) return
     setProgressEnabled(showProgress())
@@ -37,6 +40,19 @@ export function JarvisButton({ t, useSession, useWorkspaces }: JarvisButtonProps
         <div className={css.panel} role="dialog" aria-label={t('panelTitle')}>
           <h4 className={css.title}>{t('panelTitle')}</h4>
           <p className={css.body}>{progressEnabled && spoken !== undefined ? spoken : t('panelBody')}</p>
+          <input className={css.input} value={prompt} onChange={event => setPrompt(event.target.value)}
+            placeholder={t('promptPlaceholder')} aria-label={t('promptPlaceholder')} />
+          <button type="button" className={css.button} onClick={() => {
+            if (prompt.trim() === '') return
+            setGenNote(t('generating'))
+            const query = new URLSearchParams({ prompt: prompt.trim(), width: '512', height: '512' })
+            fetch(`/api/jarvis/image?${String(query)}`)
+              .then(response => response.ok ? response.blob() : Promise.reject(new Error(String(response.status))))
+              .then((blob) => { setGenerated(URL.createObjectURL(blob)); setGenNote(undefined) })
+              .catch(() => { setGenNote(t('generationError')); setGenerated(undefined) })
+          }}>{t('generateAction')}</button>
+          {genNote !== undefined && <p className={css.body}>{genNote}</p>}
+          {generated !== undefined && <img className={css.shot} src={generated} alt={prompt} />}
           <dl className={css.facts}>
             <dt>{t('workspace')}</dt>
             <dd>{workspace?.title ?? t('none')}</dd>

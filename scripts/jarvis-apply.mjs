@@ -6,7 +6,7 @@
  * bundles, and the web frontend. It never runs the full repository build.
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 
@@ -48,8 +48,11 @@ step('deps', 'pnpm', ['install', '--frozen-lockfile', '--prefer-offline'])
 // 3) Add-on host types and browser bundles; no full-repo tsc/tsdown pass.
 step('host types', 'pnpm', ['exec', 'tsc', '-b', 'tsconfig.host.json'])
 for (const [name, script] of PACKAGES) {
+  const out = resolve(root, 'packages', name === '@deepseek-ai/dsh-client-ui-jarvis' ? 'client/ui-jarvis' : name.startsWith('@deepseek-ai/dsh-jarvis-') ? `host/${name.slice('@deepseek-ai/dsh-jarvis-'.length)}` : '', 'lib/client.js')
+  if (existsSync(out)) rmSync(out, { force: true })
   step(`bundle ${name}`, 'pnpm', ['--filter', name, 'run', script])
 }
 step('web frontend', 'pnpm', ['--filter', '@deepseek-ai/dsh-web-frontend', 'run', 'build'])
+step('build record', 'node', ['--import', 'tsx/esm', 'scripts/jarvis-record.mjs'])
 
 process.stdout.write('[jarvis] apply complete — add-ons only, official bundles untouched.\n')

@@ -60,7 +60,10 @@ export function apply(ctx: Context, config: Config): void {
     try {
       const { chromium } = await import('playwright')
       const browser = await chromium.connectOverCDP(cdpUrl)
-      return browser.contexts()[0]?.pages()[0]
+      const existing = browser.contexts()[0]?.pages()[0]
+      if (existing !== undefined) return existing
+      const context = browser.contexts()[0] ?? (await browser.newContext())
+      return await context.newPage()
     } catch (error) {
       ctx.logger.warn(`jarvis-browser CDP attach failed: ${String(error)}`)
       return undefined

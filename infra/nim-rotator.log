@@ -3,3 +3,5 @@
 [2026-12-13T21:21:41.415Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2
 [2026-12-13T21:21:51.003Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2
 [2026-12-13T21:24:23.408Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2
+[2026-12-13T23:13:09.918Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-3
+[2026-12-13T23:13:13.868Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-3

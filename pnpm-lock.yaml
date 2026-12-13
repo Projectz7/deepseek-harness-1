@@ -5942,6 +5942,9 @@ importers:
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      playwright:
+        specifier: ^1.49.0
+        version: 1.61.1
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:^
@@ -5952,9 +5955,6 @@ importers:
       '@deepseek-ai/dsh-tools':
         specifier: workspace:^
         version: link:../../core/tools
-      playwright:
-        specifier: ^1.49.0
-        version: 1.61.1
 
   packages/host/jarvis-fabrica:
     devDependencies:

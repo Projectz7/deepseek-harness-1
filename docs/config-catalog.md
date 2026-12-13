@@ -940,6 +940,27 @@ export interface Config {
 
 Source: [`packages/runtime-diagnostics/invariants/src/index.ts:15`](../packages/runtime-diagnostics/invariants/src/index.ts)
 
+<a id="deepseek-aidsh-jarvis-tool-screen"></a>
+
+## `@deepseek-ai/dsh-jarvis-tool-screen`
+
+Requires: `tools`
+
+```ts config-catalog
+export interface Config {
+  /** Maximum characters kept in one machine_input string result. */
+  maxOutputChars?: number
+  /** Vision-language model used to describe captured frames. */
+  visionModel?: string
+  /** OpenAI-compatible endpoint serving the vision-language model. */
+  visionBaseUrl?: string
+  /** Whether captured frames are described through the vision-language model. */
+  describe?: boolean
+}
+```
+
+Source: [`packages/host/jarvis-tool-screen/src/index.ts:24`](../packages/host/jarvis-tool-screen/src/index.ts)
+
 <a id="deepseek-aidsh-jobs-local"></a>
 
 ## `@deepseek-ai/dsh-jobs-local`

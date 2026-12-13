@@ -940,6 +940,27 @@ export interface Config {
 
 Source: [`packages/runtime-diagnostics/invariants/src/index.ts:15`](../packages/runtime-diagnostics/invariants/src/index.ts)
 
+<a id="deepseek-aidsh-jarvis-browser"></a>
+
+## `@deepseek-ai/dsh-jarvis-browser`
+
+Requires: `tools`
+
+```ts config-catalog
+export interface Config {
+  /** Remote-debugging endpoint of the user's browser (Chrome --remote-debugging-port). */
+  cdpUrl?: string
+  /** Maximum characters kept in one page-content result. */
+  maxOutputChars?: number
+  /** Actions refused before any tab I/O (e.g. evaluate). */
+  deniedActions?: string[]
+  /** Actions routed through the approval seam before dispatch. */
+  confirmActions?: string[]
+}
+```
+
+Source: [`packages/host/jarvis-browser/src/index.ts:15`](../packages/host/jarvis-browser/src/index.ts)
+
 <a id="deepseek-aidsh-jarvis-tool-screen"></a>
 
 ## `@deepseek-ai/dsh-jarvis-tool-screen`

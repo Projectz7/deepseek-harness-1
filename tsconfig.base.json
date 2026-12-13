@@ -203,6 +203,7 @@
       "@deepseek-ai/dsh-jarvis-screen": ["./packages/host/jarvis-screen/src"],
       "@deepseek-ai/dsh-jarvis-generation": ["./packages/host/jarvis-generation/src"],
       "@deepseek-ai/dsh-jarvis-tool-screen": ["./packages/host/jarvis-tool-screen/src"],
+      "@deepseek-ai/dsh-jarvis-browser": ["./packages/host/jarvis-browser/src"],
       "@deepseek-ai/dsh-client-ui-skill": ["./packages/client/ui-skill/src"],
       "@deepseek-ai/dsh-client-ui-subagent": ["./packages/client/ui-subagent/src"],
       "@deepseek-ai/dsh-experimental-client-ui-agent-team": ["./packages/experimental/client-ui-agent-team/src"],

@@ -330,6 +330,7 @@
     { "path": "./packages/host/jarvis-screen" },
     { "path": "./packages/host/jarvis-generation" },
     { "path": "./packages/host/jarvis-tool-screen" },
+    { "path": "./packages/host/jarvis-browser" },
     { "path": "./apps/cli" }
   ]
 }

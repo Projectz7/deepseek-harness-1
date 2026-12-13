@@ -1,0 +1,5 @@
+[2026-12-13T21:21:07.920Z] chaves carregadas: nvidia-1, nvidia-2, nvidia-3, nvidia-4, nvidia-5
+[2026-12-13T21:21:07.960Z] nim-rotator v3 no ar em http://127.0.0.1:3082 - 5 chaves, sticky 5min, headers 30s, idle 60s, painel em /keys
+[2026-12-13T21:21:41.415Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2
+[2026-12-13T21:21:51.003Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2
+[2026-12-13T21:24:23.408Z] POST /v1/chat/completions [nvidia/nemotron-3-ultra-550b-a55b] -> 200 via nvidia-2

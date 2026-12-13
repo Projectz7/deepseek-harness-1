@@ -18,6 +18,7 @@ const PACKAGES = [
   ['@deepseek-ai/dsh-jarvis-screen', 'bundle'],
   ['@deepseek-ai/dsh-jarvis-generation', 'bundle'],
   ['@deepseek-ai/dsh-jarvis-tool-screen', 'bundle'],
+  ['@deepseek-ai/dsh-jarvis-browser', 'bundle'],
 ]
 
 function step(label, command, args) {
@@ -35,6 +36,7 @@ const rows = [
   ['jarvis-screen', '@deepseek-ai/dsh-jarvis-screen'],
   ['jarvis-generation', '@deepseek-ai/dsh-jarvis-generation'],
   ['jarvis-tool-screen', '@deepseek-ai/dsh-jarvis-tool-screen'],
+  ['jarvis-browser', '@deepseek-ai/dsh-jarvis-browser'],
 ]
 const missing = rows.filter(([id]) => !patch.includes(`id: ${id}`))
 if (missing.length > 0) {
